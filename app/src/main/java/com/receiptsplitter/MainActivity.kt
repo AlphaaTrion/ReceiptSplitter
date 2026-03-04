@@ -1,0 +1,33 @@
+package com.receiptsplitter
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.ViewModelProvider
+import androidx.navigation.compose.rememberNavController
+import com.receiptsplitter.ui.navigation.NavGraph
+import com.receiptsplitter.ui.theme.ReceiptSplitterTheme
+import com.receiptsplitter.ui.viewmodel.ProfileViewModel
+import com.receiptsplitter.ui.viewmodel.ReceiptViewModel
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        val receiptViewModel = ViewModelProvider(this)[ReceiptViewModel::class.java]
+        val profileViewModel = ViewModelProvider(this)[ProfileViewModel::class.java]
+
+        setContent {
+            ReceiptSplitterTheme {
+                val navController = rememberNavController()
+                NavGraph(
+                    navController = navController,
+                    receiptViewModel = receiptViewModel,
+                    profileViewModel = profileViewModel
+                )
+            }
+        }
+    }
+}
