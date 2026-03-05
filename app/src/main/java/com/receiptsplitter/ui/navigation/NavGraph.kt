@@ -132,6 +132,7 @@ fun NavGraph(
             SummaryScreen(
                 receiptViewModel = receiptViewModel,
                 historyViewModel = historyViewModel,
+                profileViewModel = profileViewModel,
                 groupName = currentGroupName,
                 personNames = currentPersonNames,
                 onNavigateBack = { navController.popBackStack() },

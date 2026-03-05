@@ -15,7 +15,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -25,13 +27,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.receiptsplitter.ui.viewmodel.HistoryViewModel
+import com.receiptsplitter.ui.viewmodel.ProfileViewModel
 import com.receiptsplitter.ui.viewmodel.ReceiptViewModel
 import com.receiptsplitter.ui.viewmodel.SplitResult
 import android.content.Intent
@@ -48,6 +56,7 @@ import android.content.Intent
 fun SummaryScreen(
     receiptViewModel: ReceiptViewModel,
     historyViewModel: HistoryViewModel,
+    profileViewModel: ProfileViewModel,
     groupName: String,
     personNames: List<String>,
     onNavigateBack: () -> Unit,
@@ -55,6 +64,9 @@ fun SummaryScreen(
 ) {
     val splitResults by receiptViewModel.splitResults.collectAsState()
     val context = LocalContext.current
+    var showSaveProfileDialog by remember { mutableStateOf(false) }
+    var profileNameInput by remember { mutableStateOf("") }
+    var profileSaved by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -141,6 +153,20 @@ fun SummaryScreen(
                 }
             }
 
+            // Save as profile button (only for quick groups that haven't been saved yet)
+            if (groupName == "Quick Group" && !profileSaved) {
+                item {
+                    OutlinedButton(
+                        onClick = { showSaveProfileDialog = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Save, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Save Group as Profile")
+                    }
+                }
+            }
+
             // New split button
             item {
                 Button(
@@ -167,6 +193,44 @@ fun SummaryScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
+    }
+
+    // Save as profile dialog
+    if (showSaveProfileDialog) {
+        AlertDialog(
+            onDismissRequest = { showSaveProfileDialog = false },
+            title = { Text("Save as Profile") },
+            text = {
+                OutlinedTextField(
+                    value = profileNameInput,
+                    onValueChange = { profileNameInput = it },
+                    label = { Text("Profile Name") },
+                    placeholder = { Text("e.g. Friday Crew") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (profileNameInput.isNotBlank()) {
+                            profileViewModel.createProfile(profileNameInput.trim(), personNames)
+                            profileSaved = true
+                            showSaveProfileDialog = false
+                            profileNameInput = ""
+                        }
+                    },
+                    enabled = profileNameInput.isNotBlank()
+                ) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveProfileDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 

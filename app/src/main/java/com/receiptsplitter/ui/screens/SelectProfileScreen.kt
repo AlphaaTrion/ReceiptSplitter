@@ -16,10 +16,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -28,9 +30,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -58,6 +62,8 @@ fun SelectProfileScreen(
     val profiles by profileViewModel.profiles.collectAsState()
     val customPersons = remember { mutableStateListOf<String>() }
     var newPersonName by remember { mutableStateOf("") }
+    var showSaveDialog by remember { mutableStateOf(false) }
+    var profileName by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = {
@@ -237,8 +243,55 @@ fun SelectProfileScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Continue with ${customPersons.size} People")
                     }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { showSaveDialog = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Save, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Save as Profile & Continue")
+                    }
                 }
             }
         }
+    }
+
+    // Save profile dialog
+    if (showSaveDialog) {
+        AlertDialog(
+            onDismissRequest = { showSaveDialog = false },
+            title = { Text("Save as Profile") },
+            text = {
+                OutlinedTextField(
+                    value = profileName,
+                    onValueChange = { profileName = it },
+                    label = { Text("Profile Name") },
+                    placeholder = { Text("e.g. Friday Crew") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (profileName.isNotBlank()) {
+                            profileViewModel.createProfile(profileName.trim(), customPersons.toList())
+                            onProfileSelected(customPersons.toList(), profileName.trim())
+                            showSaveDialog = false
+                            profileName = ""
+                        }
+                    },
+                    enabled = profileName.isNotBlank()
+                ) {
+                    Text("Save & Continue")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
