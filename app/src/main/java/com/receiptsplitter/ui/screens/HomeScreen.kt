@@ -52,34 +52,62 @@ fun HomeScreen(
     onNavigateToTipCalculator: () -> Unit
 ) {
     val context = LocalContext.current
-    // Use rememberSaveable so photoUri survives activity recreation when camera opens
+    // Use rememberSaveable so URIs survive activity recreation when camera opens
     var photoUriString by rememberSaveable { mutableStateOf<String?>(null) }
+    var cameraFilePath by rememberSaveable { mutableStateOf<String?>(null) }
     val photoUri: Uri? = photoUriString?.let { Uri.parse(it) }
 
-    // Gallery picker
+    // Helper to copy a content URI to a local cache file
+    fun copyUriToLocalFile(sourceUri: Uri): Uri? {
+        return try {
+            val localFile = File(context.cacheDir, "gallery_${System.currentTimeMillis()}.jpg")
+            context.contentResolver.openInputStream(sourceUri)?.use { input ->
+                localFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+            if (localFile.exists() && localFile.length() > 0) {
+                Uri.fromFile(localFile)
+            } else {
+                null
+            }
+        } catch (e: Throwable) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    // Gallery picker - copy to local file immediately while permission is active
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        uri?.let {
+        uri?.let { pickedUri ->
             try {
-                onImageCaptured(it)
-            } catch (e: Exception) {
+                val localUri = copyUriToLocalFile(pickedUri)
+                if (localUri != null) {
+                    onImageCaptured(localUri)
+                }
+            } catch (e: Throwable) {
                 e.printStackTrace()
             }
         }
     }
 
-    // Camera launcher
+    // Camera launcher - use direct file path instead of content URI
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success: Boolean ->
         if (success) {
-            photoUri?.let {
-                try {
-                    onImageCaptured(it)
-                } catch (e: Exception) {
-                    e.printStackTrace()
+            try {
+                val filePath = cameraFilePath
+                if (filePath != null) {
+                    val file = File(filePath)
+                    if (file.exists() && file.length() > 0) {
+                        onImageCaptured(Uri.fromFile(file))
+                    }
                 }
+            } catch (e: Throwable) {
+                e.printStackTrace()
             }
         }
     }
@@ -89,7 +117,6 @@ fun HomeScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
         if (isGranted) {
-            // Use the URI already created and stored in photoUriString
             photoUri?.let { uri ->
                 cameraLauncher.launch(uri)
             }
@@ -156,14 +183,16 @@ fun HomeScreen(
                     onClick = {
                         try {
                             val file = File(context.cacheDir, "receipt_${System.currentTimeMillis()}.jpg")
+                            file.createNewFile() // Ensure file exists on disk for camera to write to
                             val uri = FileProvider.getUriForFile(
                                 context,
                                 "${context.packageName}.fileprovider",
                                 file
                             )
                             photoUriString = uri.toString()
+                            cameraFilePath = file.absolutePath
                             permissionLauncher.launch(Manifest.permission.CAMERA)
-                        } catch (e: Exception) {
+                        } catch (e: Throwable) {
                             e.printStackTrace()
                         }
                     }

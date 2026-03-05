@@ -21,12 +21,20 @@ class TextRecognitionHelper {
 
     suspend fun recognizeTextFromUri(context: Context, uri: Uri): ReceiptData {
         val bitmap = withContext(Dispatchers.IO) {
+            // For file:// URIs, decode directly from file path (more reliable)
+            // For content:// URIs, use ContentResolver
+            val filePath = if (uri.scheme == "file") uri.path else null
+
             // First, get image dimensions without loading full bitmap
             val options = BitmapFactory.Options().apply {
                 inJustDecodeBounds = true
             }
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, options)
+            if (filePath != null) {
+                BitmapFactory.decodeFile(filePath, options)
+            } else {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream, null, options)
+                }
             }
 
             // Calculate sample size to avoid OOM (target max 2048px)
@@ -45,9 +53,14 @@ class TextRecognitionHelper {
             val decodeOptions = BitmapFactory.Options().apply {
                 inSampleSize = sampleSize
             }
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, decodeOptions)
-            } ?: throw IllegalStateException("Could not open image from URI")
+            val result = if (filePath != null) {
+                BitmapFactory.decodeFile(filePath, decodeOptions)
+            } else {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    BitmapFactory.decodeStream(stream, null, decodeOptions)
+                }
+            }
+            result ?: throw IllegalStateException("Could not decode image from URI")
         }
 
         val image = InputImage.fromBitmap(bitmap, 0)
