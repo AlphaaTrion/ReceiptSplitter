@@ -6,11 +6,17 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.receiptsplitter.data.model.Profile
+import com.receiptsplitter.data.model.SplitHistory
 
-@Database(entities = [Profile::class], version = 1, exportSchema = false)
+@Database(
+    entities = [Profile::class, SplitHistory::class],
+    version = 2,
+    exportSchema = false
+)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun profileDao(): ProfileDao
+    abstract fun splitHistoryDao(): SplitHistoryDao
 
     companion object {
         @Volatile
@@ -22,7 +28,9 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "receipt_splitter_database"
-                ).build()
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
                 INSTANCE = instance
                 instance
             }

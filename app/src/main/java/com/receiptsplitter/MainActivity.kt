@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.compose.rememberNavController
 import com.receiptsplitter.ui.navigation.NavGraph
 import com.receiptsplitter.ui.theme.ReceiptSplitterTheme
+import com.receiptsplitter.ui.viewmodel.HistoryViewModel
 import com.receiptsplitter.ui.viewmodel.ProfileViewModel
 import com.receiptsplitter.ui.viewmodel.ReceiptViewModel
 
@@ -18,6 +19,7 @@ class MainActivity : ComponentActivity() {
 
         val receiptViewModel = ViewModelProvider(this)[ReceiptViewModel::class.java]
         val profileViewModel = ViewModelProvider(this)[ProfileViewModel::class.java]
+        val historyViewModel = ViewModelProvider(this)[HistoryViewModel::class.java]
 
         setContent {
             ReceiptSplitterTheme {
@@ -25,7 +27,8 @@ class MainActivity : ComponentActivity() {
                 NavGraph(
                     navController = navController,
                     receiptViewModel = receiptViewModel,
-                    profileViewModel = profileViewModel
+                    profileViewModel = profileViewModel,
+                    historyViewModel = historyViewModel
                 )
             }
         }

@@ -52,7 +52,7 @@ import com.receiptsplitter.ui.viewmodel.ProfileViewModel
 @Composable
 fun SelectProfileScreen(
     profileViewModel: ProfileViewModel,
-    onProfileSelected: (List<String>) -> Unit,
+    onProfileSelected: (List<String>, String) -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val profiles by profileViewModel.profiles.collectAsState()
@@ -96,7 +96,7 @@ fun SelectProfileScreen(
                     Card(
                         onClick = {
                             profileViewModel.selectProfile(profile)
-                            onProfileSelected(profile.personNames)
+                            onProfileSelected(profile.personNames, profile.name)
                         },
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
@@ -230,7 +230,7 @@ fun SelectProfileScreen(
                 item {
                     Spacer(modifier = Modifier.height(8.dp))
                     Button(
-                        onClick = { onProfileSelected(customPersons.toList()) },
+                        onClick = { onProfileSelected(customPersons.toList(), "Quick Group") },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null)

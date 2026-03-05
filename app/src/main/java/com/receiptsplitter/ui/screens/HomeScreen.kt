@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Camera
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material3.Card
@@ -49,7 +50,8 @@ import java.io.File
 fun HomeScreen(
     onImageCaptured: (Uri) -> Unit,
     onNavigateToProfiles: () -> Unit,
-    onNavigateToTipCalculator: () -> Unit
+    onNavigateToTipCalculator: () -> Unit,
+    onNavigateToHistory: () -> Unit
 ) {
     val context = LocalContext.current
     // Persist camera file path across activity recreation (camera can destroy our activity)
@@ -201,6 +203,20 @@ fun HomeScreen(
                     icon = Icons.Default.Calculate,
                     title = "Tip Calculator",
                     onClick = onNavigateToTipCalculator
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                ActionCard(
+                    modifier = Modifier.weight(1f),
+                    icon = Icons.Default.History,
+                    title = "Split History",
+                    onClick = onNavigateToHistory
                 )
             }
         }

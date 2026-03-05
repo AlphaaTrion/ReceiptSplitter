@@ -10,12 +10,15 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.receiptsplitter.ui.screens.AssignItemsScreen
+import com.receiptsplitter.ui.screens.HistoryScreen
 import com.receiptsplitter.ui.screens.HomeScreen
+import com.receiptsplitter.ui.screens.PersonTotalsScreen
 import com.receiptsplitter.ui.screens.ProfileScreen
 import com.receiptsplitter.ui.screens.ReviewItemsScreen
 import com.receiptsplitter.ui.screens.SelectProfileScreen
 import com.receiptsplitter.ui.screens.SummaryScreen
 import com.receiptsplitter.ui.screens.TipCalculatorScreen
+import com.receiptsplitter.ui.viewmodel.HistoryViewModel
 import com.receiptsplitter.ui.viewmodel.ProfileViewModel
 import com.receiptsplitter.ui.viewmodel.ReceiptViewModel
 
@@ -28,15 +31,19 @@ sealed class Screen(val route: String) {
     data object TipCalculator : Screen("tip_calculator")
     data object StandaloneTipCalculator : Screen("standalone_tip_calculator")
     data object Summary : Screen("summary")
+    data object History : Screen("history")
+    data object PersonTotals : Screen("person_totals")
 }
 
 @Composable
 fun NavGraph(
     navController: NavHostController,
     receiptViewModel: ReceiptViewModel,
-    profileViewModel: ProfileViewModel
+    profileViewModel: ProfileViewModel,
+    historyViewModel: HistoryViewModel
 ) {
     var currentPersonNames by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    var currentGroupName by rememberSaveable { mutableStateOf("") }
 
     NavHost(
         navController = navController,
@@ -53,6 +60,9 @@ fun NavGraph(
                 },
                 onNavigateToTipCalculator = {
                     navController.navigate(Screen.StandaloneTipCalculator.route)
+                },
+                onNavigateToHistory = {
+                    navController.navigate(Screen.History.route)
                 }
             )
         }
@@ -77,8 +87,9 @@ fun NavGraph(
         composable(Screen.SelectProfile.route) {
             SelectProfileScreen(
                 profileViewModel = profileViewModel,
-                onProfileSelected = { persons ->
+                onProfileSelected = { persons, groupName ->
                     currentPersonNames = persons
+                    currentGroupName = groupName
                     navController.navigate(Screen.AssignItems.route)
                 },
                 onNavigateBack = { navController.popBackStack() }
@@ -120,10 +131,30 @@ fun NavGraph(
         composable(Screen.Summary.route) {
             SummaryScreen(
                 receiptViewModel = receiptViewModel,
+                historyViewModel = historyViewModel,
+                groupName = currentGroupName,
+                personNames = currentPersonNames,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateHome = {
                     navController.popBackStack(Screen.Home.route, inclusive = false)
                 }
+            )
+        }
+
+        composable(Screen.History.route) {
+            HistoryScreen(
+                historyViewModel = historyViewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToPersonTotals = {
+                    navController.navigate(Screen.PersonTotals.route)
+                }
+            )
+        }
+
+        composable(Screen.PersonTotals.route) {
+            PersonTotalsScreen(
+                historyViewModel = historyViewModel,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
     }

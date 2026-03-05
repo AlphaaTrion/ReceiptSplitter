@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.receiptsplitter.ui.viewmodel.HistoryViewModel
 import com.receiptsplitter.ui.viewmodel.ReceiptViewModel
 import com.receiptsplitter.ui.viewmodel.SplitResult
 import android.content.Intent
@@ -46,6 +47,9 @@ import android.content.Intent
 @Composable
 fun SummaryScreen(
     receiptViewModel: ReceiptViewModel,
+    historyViewModel: HistoryViewModel,
+    groupName: String,
+    personNames: List<String>,
     onNavigateBack: () -> Unit,
     onNavigateHome: () -> Unit
 ) {
@@ -141,6 +145,16 @@ fun SummaryScreen(
             item {
                 Button(
                     onClick = {
+                        // Save split to history before resetting
+                        val receiptData = receiptViewModel.receiptData.value
+                        historyViewModel.saveSplitToHistory(
+                            groupName = groupName,
+                            personNames = personNames,
+                            results = splitResults,
+                            subtotal = receiptData.subtotal,
+                            tax = receiptData.tax,
+                            tip = receiptViewModel.getTipAmount()
+                        )
                         receiptViewModel.resetReceipt()
                         onNavigateHome()
                     },
