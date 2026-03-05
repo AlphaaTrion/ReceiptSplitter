@@ -7,10 +7,13 @@ import androidx.lifecycle.viewModelScope
 import com.receiptsplitter.data.model.ReceiptData
 import com.receiptsplitter.data.model.ReceiptItem
 import com.receiptsplitter.ocr.TextRecognitionHelper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 data class SplitResult(
     val personName: String,
@@ -57,8 +60,38 @@ class ReceiptViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             try {
                 val context = getApplication<Application>().applicationContext
-                val data = ocrHelper.recognizeTextFromUri(context, uri)
+
+                // For content:// URIs (gallery), copy to a local temp file first
+                // to avoid permission issues. For file:// URIs (camera), use directly.
+                val localFile = if (uri.scheme == "content") {
+                    withContext(Dispatchers.IO) {
+                        val tempFile = File(context.cacheDir, "ocr_input_${System.currentTimeMillis()}.jpg")
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            tempFile.outputStream().use { output ->
+                                input.copyTo(output)
+                            }
+                        }
+                        if (tempFile.exists() && tempFile.length() > 0) tempFile
+                        else null
+                    }
+                } else {
+                    // file:// URI - extract the file path directly
+                    uri.path?.let { File(it) }?.takeIf { it.exists() && it.length() > 0 }
+                }
+
+                if (localFile == null) {
+                    _errorMessage.value = "Could not read the image. Please try again."
+                    _receiptData.value = ReceiptData()
+                    return@launch
+                }
+
+                val data = ocrHelper.recognizeTextFromFile(localFile)
                 _receiptData.value = data
+
+                // Clean up temp file if we created one
+                if (uri.scheme == "content") {
+                    localFile.delete()
+                }
             } catch (e: Throwable) {
                 // Catch Throwable to handle OOM and other errors
                 _errorMessage.value = "Failed to process receipt: ${e.message ?: "Unknown error"}"

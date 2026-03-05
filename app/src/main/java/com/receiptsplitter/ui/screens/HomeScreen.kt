@@ -3,6 +3,7 @@ package com.receiptsplitter.ui.screens
 import android.Manifest
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,7 +33,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,62 +52,38 @@ fun HomeScreen(
     onNavigateToTipCalculator: () -> Unit
 ) {
     val context = LocalContext.current
-    // Use rememberSaveable so URIs survive activity recreation when camera opens
-    var photoUriString by rememberSaveable { mutableStateOf<String?>(null) }
+    // Persist camera file path across activity recreation (camera can destroy our activity)
     var cameraFilePath by rememberSaveable { mutableStateOf<String?>(null) }
-    val photoUri: Uri? = photoUriString?.let { Uri.parse(it) }
+    var cameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
 
-    // Helper to copy a content URI to a local cache file
-    fun copyUriToLocalFile(sourceUri: Uri): Uri? {
-        return try {
-            val localFile = File(context.cacheDir, "gallery_${System.currentTimeMillis()}.jpg")
-            context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                localFile.outputStream().use { output ->
-                    input.copyTo(output)
-                }
-            }
-            if (localFile.exists() && localFile.length() > 0) {
-                Uri.fromFile(localFile)
-            } else {
-                null
-            }
-        } catch (e: Throwable) {
-            e.printStackTrace()
-            null
-        }
-    }
-
-    // Gallery picker - copy to local file immediately while permission is active
+    // Gallery picker using modern Photo Picker API (reliable on Android 13+)
     val galleryLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
-        uri?.let { pickedUri ->
-            try {
-                val localUri = copyUriToLocalFile(pickedUri)
-                if (localUri != null) {
-                    onImageCaptured(localUri)
-                }
-            } catch (e: Throwable) {
-                e.printStackTrace()
-            }
+        if (uri != null) {
+            // Pass the content URI directly - ViewModel handles the file copy
+            onImageCaptured(uri)
         }
     }
 
-    // Camera launcher - use direct file path instead of content URI
+    // Camera launcher
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success: Boolean ->
         if (success) {
-            try {
-                val filePath = cameraFilePath
-                if (filePath != null) {
-                    val file = File(filePath)
-                    if (file.exists() && file.length() > 0) {
-                        onImageCaptured(Uri.fromFile(file))
-                    }
+            // Use direct file path (most reliable - avoids FileProvider content URI issues)
+            val filePath = cameraFilePath
+            if (filePath != null) {
+                val file = File(filePath)
+                if (file.exists() && file.length() > 0) {
+                    onImageCaptured(Uri.fromFile(file))
+                    return@rememberLauncherForActivityResult
                 }
-            } catch (e: Throwable) {
-                e.printStackTrace()
+            }
+            // Fallback: try the FileProvider content URI
+            val uriStr = cameraUriString
+            if (uriStr != null) {
+                onImageCaptured(Uri.parse(uriStr))
             }
         }
     }
@@ -117,8 +93,9 @@ fun HomeScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
         if (isGranted) {
-            photoUri?.let { uri ->
-                cameraLauncher.launch(uri)
+            val uriStr = cameraUriString
+            if (uriStr != null) {
+                cameraLauncher.launch(Uri.parse(uriStr))
             }
         }
     }
@@ -181,20 +158,16 @@ fun HomeScreen(
                     icon = Icons.Default.Camera,
                     title = "Take Photo",
                     onClick = {
-                        try {
-                            val file = File(context.cacheDir, "receipt_${System.currentTimeMillis()}.jpg")
-                            file.createNewFile() // Ensure file exists on disk for camera to write to
-                            val uri = FileProvider.getUriForFile(
-                                context,
-                                "${context.packageName}.fileprovider",
-                                file
-                            )
-                            photoUriString = uri.toString()
-                            cameraFilePath = file.absolutePath
-                            permissionLauncher.launch(Manifest.permission.CAMERA)
-                        } catch (e: Throwable) {
-                            e.printStackTrace()
-                        }
+                        val file = File(context.cacheDir, "receipt_${System.currentTimeMillis()}.jpg")
+                        file.createNewFile()
+                        val uri = FileProvider.getUriForFile(
+                            context,
+                            "${context.packageName}.fileprovider",
+                            file
+                        )
+                        cameraFilePath = file.absolutePath
+                        cameraUriString = uri.toString()
+                        permissionLauncher.launch(Manifest.permission.CAMERA)
                     }
                 )
 
@@ -203,7 +176,9 @@ fun HomeScreen(
                     icon = Icons.Default.PhotoLibrary,
                     title = "Upload Photo",
                     onClick = {
-                        galleryLauncher.launch("image/*")
+                        galleryLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
                     }
                 )
             }

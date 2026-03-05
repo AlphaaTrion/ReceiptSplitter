@@ -12,6 +12,7 @@ import com.receiptsplitter.data.model.ReceiptItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -61,6 +62,40 @@ class TextRecognitionHelper {
                 }
             }
             result ?: throw IllegalStateException("Could not decode image from URI")
+        }
+
+        val image = InputImage.fromBitmap(bitmap, 0)
+        return processImage(image)
+    }
+
+    suspend fun recognizeTextFromFile(file: File): ReceiptData {
+        val bitmap = withContext(Dispatchers.IO) {
+            val filePath = file.absolutePath
+
+            // First, get image dimensions without loading full bitmap
+            val options = BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+            }
+            BitmapFactory.decodeFile(filePath, options)
+
+            // Calculate sample size to avoid OOM (target max 2048px)
+            val maxDimension = maxOf(options.outWidth, options.outHeight)
+            val sampleSize = if (maxDimension > 2048) {
+                var sample = 1
+                while (maxDimension / sample > 2048) {
+                    sample *= 2
+                }
+                sample
+            } else {
+                1
+            }
+
+            // Decode the bitmap with subsampling
+            val decodeOptions = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+            }
+            BitmapFactory.decodeFile(filePath, decodeOptions)
+                ?: throw IllegalStateException("Could not decode image file: ${file.name}")
         }
 
         val image = InputImage.fromBitmap(bitmap, 0)
