@@ -4,6 +4,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.compose.rememberNavController
 import com.receiptsplitter.ui.navigation.NavGraph
@@ -22,13 +26,17 @@ class MainActivity : ComponentActivity() {
         val historyViewModel = ViewModelProvider(this)[HistoryViewModel::class.java]
 
         setContent {
-            ReceiptSplitterTheme {
+            var isDarkMode by rememberSaveable { mutableStateOf(false) }
+
+            ReceiptSplitterTheme(darkTheme = isDarkMode) {
                 val navController = rememberNavController()
                 NavGraph(
                     navController = navController,
                     receiptViewModel = receiptViewModel,
                     profileViewModel = profileViewModel,
-                    historyViewModel = historyViewModel
+                    historyViewModel = historyViewModel,
+                    isDarkMode = isDarkMode,
+                    onToggleDarkMode = { isDarkMode = !isDarkMode }
                 )
             }
         }

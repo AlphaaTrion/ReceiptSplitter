@@ -40,7 +40,9 @@ fun NavGraph(
     navController: NavHostController,
     receiptViewModel: ReceiptViewModel,
     profileViewModel: ProfileViewModel,
-    historyViewModel: HistoryViewModel
+    historyViewModel: HistoryViewModel,
+    isDarkMode: Boolean,
+    onToggleDarkMode: () -> Unit
 ) {
     var currentPersonNames by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     var currentGroupName by rememberSaveable { mutableStateOf("") }
@@ -63,7 +65,9 @@ fun NavGraph(
                 },
                 onNavigateToHistory = {
                     navController.navigate(Screen.History.route)
-                }
+                },
+                isDarkMode = isDarkMode,
+                onToggleDarkMode = onToggleDarkMode
             )
         }
 
