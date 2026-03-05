@@ -5,5 +5,5 @@ data class ReceiptItem(
     val name: String,
     val price: Double,
     val quantity: Int = 1,
-    val assignedPersons: MutableList<String> = mutableListOf()
+    val assignedPersons: List<String> = emptyList()
 )

@@ -1,6 +1,7 @@
 package com.receiptsplitter.ocr
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.content.Context
 import com.google.mlkit.vision.common.InputImage
@@ -8,7 +9,9 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.receiptsplitter.data.model.ReceiptData
 import com.receiptsplitter.data.model.ReceiptItem
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -17,7 +20,37 @@ class TextRecognitionHelper {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.Builder().build())
 
     suspend fun recognizeTextFromUri(context: Context, uri: Uri): ReceiptData {
-        val image = InputImage.fromFilePath(context, uri)
+        val bitmap = withContext(Dispatchers.IO) {
+            // First, get image dimensions without loading full bitmap
+            val options = BitmapFactory.Options().apply {
+                inJustDecodeBounds = true
+            }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, options)
+            }
+
+            // Calculate sample size to avoid OOM (target max 2048px)
+            val maxDimension = maxOf(options.outWidth, options.outHeight)
+            val sampleSize = if (maxDimension > 2048) {
+                var sample = 1
+                while (maxDimension / sample > 2048) {
+                    sample *= 2
+                }
+                sample
+            } else {
+                1
+            }
+
+            // Decode the bitmap with subsampling
+            val decodeOptions = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+            }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, decodeOptions)
+            } ?: throw IllegalStateException("Could not open image from URI")
+        }
+
+        val image = InputImage.fromBitmap(bitmap, 0)
         return processImage(image)
     }
 

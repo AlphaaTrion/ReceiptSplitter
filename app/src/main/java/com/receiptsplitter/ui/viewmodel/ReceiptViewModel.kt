@@ -59,8 +59,9 @@ class ReceiptViewModel(application: Application) : AndroidViewModel(application)
                 val context = getApplication<Application>().applicationContext
                 val data = ocrHelper.recognizeTextFromUri(context, uri)
                 _receiptData.value = data
-            } catch (e: Exception) {
-                _errorMessage.value = "Failed to process receipt: ${e.message}"
+            } catch (e: Throwable) {
+                // Catch Throwable to handle OOM and other errors
+                _errorMessage.value = "Failed to process receipt: ${e.message ?: "Unknown error"}"
                 _receiptData.value = ReceiptData()
             } finally {
                 _isProcessing.value = false
@@ -138,12 +139,10 @@ class ReceiptViewModel(application: Application) : AndroidViewModel(application)
         val index = currentItems.indexOfFirst { it.id == itemId }
         if (index >= 0) {
             val item = currentItems[index]
-            val updatedPersons = item.assignedPersons.toMutableList()
-            if (!updatedPersons.contains(personName)) {
-                updatedPersons.add(personName)
+            if (!item.assignedPersons.contains(personName)) {
+                currentItems[index] = item.copy(assignedPersons = item.assignedPersons + personName)
+                _receiptData.value = _receiptData.value.copy(items = currentItems)
             }
-            currentItems[index] = item.copy(assignedPersons = updatedPersons)
-            _receiptData.value = _receiptData.value.copy(items = currentItems)
         }
     }
 
@@ -152,9 +151,7 @@ class ReceiptViewModel(application: Application) : AndroidViewModel(application)
         val index = currentItems.indexOfFirst { it.id == itemId }
         if (index >= 0) {
             val item = currentItems[index]
-            val updatedPersons = item.assignedPersons.toMutableList()
-            updatedPersons.remove(personName)
-            currentItems[index] = item.copy(assignedPersons = updatedPersons)
+            currentItems[index] = item.copy(assignedPersons = item.assignedPersons - personName)
             _receiptData.value = _receiptData.value.copy(items = currentItems)
         }
     }

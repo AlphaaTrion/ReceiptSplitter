@@ -58,7 +58,8 @@ fun TipCalculatorScreen(
 
     val presetPercentages = listOf(10.0, 15.0, 18.0, 20.0, 25.0)
     val subtotal = receiptData.subtotal
-    val tipAmount = receiptViewModel.getTipAmount()
+    // Compute tip reactively from collected state so Compose tracks all dependencies
+    val tipAmount = if (useCustomTip) customTipAmount else subtotal * (tipPercentage / 100.0)
     val totalWithTip = subtotal + receiptData.tax + tipAmount
 
     var customTipText by remember { mutableStateOf(if (customTipAmount > 0) customTipAmount.toString() else "") }

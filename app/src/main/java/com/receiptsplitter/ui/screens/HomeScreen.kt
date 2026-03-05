@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,13 +52,21 @@ fun HomeScreen(
     onNavigateToTipCalculator: () -> Unit
 ) {
     val context = LocalContext.current
-    var photoUri by remember { mutableStateOf<Uri?>(null) }
+    // Use rememberSaveable so photoUri survives activity recreation when camera opens
+    var photoUriString by rememberSaveable { mutableStateOf<String?>(null) }
+    val photoUri: Uri? = photoUriString?.let { Uri.parse(it) }
 
     // Gallery picker
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
-        uri?.let { onImageCaptured(it) }
+        uri?.let {
+            try {
+                onImageCaptured(it)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
     }
 
     // Camera launcher
@@ -65,7 +74,13 @@ fun HomeScreen(
         contract = ActivityResultContracts.TakePicture()
     ) { success: Boolean ->
         if (success) {
-            photoUri?.let { onImageCaptured(it) }
+            photoUri?.let {
+                try {
+                    onImageCaptured(it)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
         }
     }
 
@@ -74,14 +89,10 @@ fun HomeScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
         if (isGranted) {
-            val file = File(context.cacheDir, "receipt_${System.currentTimeMillis()}.jpg")
-            val uri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                file
-            )
-            photoUri = uri
-            cameraLauncher.launch(uri)
+            // Use the URI already created and stored in photoUriString
+            photoUri?.let { uri ->
+                cameraLauncher.launch(uri)
+            }
         }
     }
 
@@ -143,14 +154,18 @@ fun HomeScreen(
                     icon = Icons.Default.Camera,
                     title = "Take Photo",
                     onClick = {
-                        val file = File(context.cacheDir, "receipt_${System.currentTimeMillis()}.jpg")
-                        val uri = FileProvider.getUriForFile(
-                            context,
-                            "${context.packageName}.fileprovider",
-                            file
-                        )
-                        photoUri = uri
-                        permissionLauncher.launch(Manifest.permission.CAMERA)
+                        try {
+                            val file = File(context.cacheDir, "receipt_${System.currentTimeMillis()}.jpg")
+                            val uri = FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.fileprovider",
+                                file
+                            )
+                            photoUriString = uri.toString()
+                            permissionLauncher.launch(Manifest.permission.CAMERA)
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        }
                     }
                 )
 
