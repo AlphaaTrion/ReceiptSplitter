@@ -52,7 +52,7 @@ android {
         val variant = this
         variant.outputs.all {
             val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
-            output.outputFileName = "ReceiptSplitter-${variant.buildType.name}.apk"
+            output.outputFileName = "ReceiptSplitter.apk"
         }
     }
 }

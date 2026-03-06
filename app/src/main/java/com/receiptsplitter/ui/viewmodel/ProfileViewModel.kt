@@ -57,4 +57,10 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     fun clearSelection() {
         _selectedProfile.value = null
     }
+
+    fun toggleFavorite(profile: Profile) {
+        viewModelScope.launch {
+            profileDao.updateProfile(profile.copy(isFavorite = !profile.isFavorite))
+        }
+    }
 }

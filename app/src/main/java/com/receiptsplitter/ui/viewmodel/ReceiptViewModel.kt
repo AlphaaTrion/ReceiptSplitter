@@ -246,6 +246,29 @@ class ReceiptViewModel(application: Application) : AndroidViewModel(application)
         _errorMessage.value = null
     }
 
+    fun loadItemsForReSplit(items: List<ReceiptItem>, tax: Double) {
+        // Assign sequential IDs to items
+        val itemsWithIds = items.mapIndexed { index, item ->
+            item.copy(id = index, assignedPersons = emptyList())
+        }
+        val subtotal = itemsWithIds.sumOf { it.price * it.quantity }
+        _receiptData.value = ReceiptData(
+            items = itemsWithIds,
+            subtotal = subtotal,
+            tax = tax
+        )
+        _tipPercentage.value = 18.0
+        _customTipAmount.value = 0.0
+        _useCustomTip.value = false
+        _splitResults.value = emptyList()
+        _errorMessage.value = null
+    }
+
+    fun getImagePath(): String? {
+        val uri = _imageUri.value ?: return null
+        return if (uri.scheme == "file") uri.path else null
+    }
+
     fun clearError() {
         _errorMessage.value = null
     }

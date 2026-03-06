@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ProfileDao {
-    @Query("SELECT * FROM profiles ORDER BY name ASC")
+    @Query("SELECT * FROM profiles ORDER BY isFavorite DESC, name ASC")
     fun getAllProfiles(): Flow<List<Profile>>
 
     @Query("SELECT * FROM profiles WHERE id = :id")

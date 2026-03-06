@@ -10,7 +10,7 @@ import com.receiptsplitter.data.model.SplitHistory
 
 @Database(
     entities = [Profile::class, SplitHistory::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(Converters::class)

@@ -40,6 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.receiptsplitter.ui.components.PersonAvatar
 import com.receiptsplitter.ui.viewmodel.HistoryViewModel
 import com.receiptsplitter.ui.viewmodel.PersonTotal
 import com.receiptsplitter.ui.viewmodel.TimePeriod
@@ -48,7 +50,8 @@ import com.receiptsplitter.ui.viewmodel.TimePeriod
 @Composable
 fun PersonTotalsScreen(
     historyViewModel: HistoryViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    currencySymbol: String = "$"
 ) {
     val history by historyViewModel.history.collectAsState()
     val timePeriod by historyViewModel.timePeriod.collectAsState()
@@ -165,7 +168,7 @@ fun PersonTotalsScreen(
                         )
                         val grandTotal = personTotals.sumOf { it.totalPaid }
                         Text(
-                            "$${String.format("%.2f", grandTotal)}",
+                            "$currencySymbol${String.format("%.2f", grandTotal)}",
                             style = MaterialTheme.typography.headlineLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -205,7 +208,7 @@ fun PersonTotalsScreen(
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(personTotals) { person ->
-                        PersonTotalCard(person = person, maxTotal = maxTotal)
+                        PersonTotalCard(person = person, maxTotal = maxTotal, currencySymbol = currencySymbol)
                     }
                     item { Spacer(modifier = Modifier.height(16.dp)) }
                 }
@@ -215,7 +218,7 @@ fun PersonTotalsScreen(
 }
 
 @Composable
-fun PersonTotalCard(person: PersonTotal, maxTotal: Double) {
+fun PersonTotalCard(person: PersonTotal, maxTotal: Double, currencySymbol: String = "$") {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -228,8 +231,7 @@ fun PersonTotalCard(person: PersonTotal, maxTotal: Double) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Person, contentDescription = null,
-                        modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+                    PersonAvatar(name = person.personName, size = 32.dp, fontSize = 14.sp)
                     Spacer(modifier = Modifier.size(8.dp))
                     Column {
                         Text(person.personName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -238,7 +240,7 @@ fun PersonTotalCard(person: PersonTotal, maxTotal: Double) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Text("$${String.format("%.2f", person.totalPaid)}",
+                Text("$currencySymbol${String.format("%.2f", person.totalPaid)}",
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary)
             }
@@ -251,7 +253,7 @@ fun PersonTotalCard(person: PersonTotal, maxTotal: Double) {
                 trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
             )
             val avgPerSplit = if (person.splitCount > 0) person.totalPaid / person.splitCount else 0.0
-            Text("Avg: $${String.format("%.2f", avgPerSplit)} per split",
+            Text("Avg: $currencySymbol${String.format("%.2f", avgPerSplit)} per split",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp))

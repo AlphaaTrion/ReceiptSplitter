@@ -8,5 +8,6 @@ data class Profile(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     val name: String,
-    val personNames: List<String>
+    val personNames: List<String>,
+    val isFavorite: Boolean = false
 )

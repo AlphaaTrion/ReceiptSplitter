@@ -54,7 +54,8 @@ import com.receiptsplitter.ui.viewmodel.ReceiptViewModel
 fun ReviewItemsScreen(
     receiptViewModel: ReceiptViewModel,
     onNavigateBack: () -> Unit,
-    onNavigateToAssign: () -> Unit
+    onNavigateToAssign: () -> Unit,
+    currencySymbol: String = "$"
 ) {
     val receiptData by receiptViewModel.receiptData.collectAsState()
     val isProcessing by receiptViewModel.isProcessing.collectAsState()
@@ -160,7 +161,8 @@ fun ReviewItemsScreen(
                     ItemCard(
                         item = item,
                         onEdit = { editingItem = item },
-                        onDelete = { receiptViewModel.removeItem(item) }
+                        onDelete = { receiptViewModel.removeItem(item) },
+                        currencySymbol = currencySymbol
                     )
                 }
 
@@ -185,7 +187,7 @@ fun ReviewItemsScreen(
                             ) {
                                 Text("Subtotal", style = MaterialTheme.typography.bodyLarge)
                                 Text(
-                                    "$${String.format("%.2f", receiptData.subtotal)}",
+                                    "$currencySymbol${String.format("%.2f", receiptData.subtotal)}",
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -199,7 +201,7 @@ fun ReviewItemsScreen(
                                 Text("Tax", style = MaterialTheme.typography.bodyLarge)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        "$${String.format("%.2f", receiptData.tax)}",
+                                        "$currencySymbol${String.format("%.2f", receiptData.tax)}",
                                         style = MaterialTheme.typography.bodyLarge,
                                         fontWeight = FontWeight.Medium
                                     )
@@ -225,7 +227,7 @@ fun ReviewItemsScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    "$${String.format("%.2f", receiptData.subtotal + receiptData.tax)}",
+                                    "$currencySymbol${String.format("%.2f", receiptData.subtotal + receiptData.tax)}",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -260,7 +262,8 @@ fun ReviewItemsScreen(
             onConfirm = { name, price ->
                 receiptViewModel.addItem(name, price)
                 showAddItemDialog = false
-            }
+            },
+            currencySymbol = currencySymbol
         )
     }
 
@@ -274,7 +277,8 @@ fun ReviewItemsScreen(
             onConfirm = { name, price ->
                 receiptViewModel.updateItem(item.copy(name = name, price = price))
                 editingItem = null
-            }
+            },
+            currencySymbol = currencySymbol
         )
     }
 
@@ -289,7 +293,7 @@ fun ReviewItemsScreen(
                     value = taxValue,
                     onValueChange = { taxValue = it },
                     label = { Text("Tax Amount") },
-                    prefix = { Text("$") },
+                    prefix = { Text(currencySymbol) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -316,7 +320,8 @@ fun ReviewItemsScreen(
 fun ItemCard(
     item: ReceiptItem,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    currencySymbol: String = "$"
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -347,7 +352,7 @@ fun ItemCard(
                 }
             }
             Text(
-                text = "$${String.format("%.2f", item.price)}",
+                text = "$currencySymbol${String.format("%.2f", item.price)}",
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary
@@ -376,7 +381,8 @@ fun ItemDialog(
     initialName: String = "",
     initialPrice: String = "",
     onDismiss: () -> Unit,
-    onConfirm: (String, Double) -> Unit
+    onConfirm: (String, Double) -> Unit,
+    currencySymbol: String = "$"
 ) {
     var name by remember { mutableStateOf(initialName) }
     var price by remember { mutableStateOf(initialPrice) }
@@ -397,7 +403,7 @@ fun ItemDialog(
                     value = price,
                     onValueChange = { price = it },
                     label = { Text("Price") },
-                    prefix = { Text("$") },
+                    prefix = { Text(currencySymbol) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()

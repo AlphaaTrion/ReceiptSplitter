@@ -38,7 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.receiptsplitter.ui.components.PersonAvatar
 import com.receiptsplitter.ui.viewmodel.ReceiptViewModel
+import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -46,7 +48,8 @@ fun AssignItemsScreen(
     receiptViewModel: ReceiptViewModel,
     personNames: List<String>,
     onNavigateBack: () -> Unit,
-    onNavigateToTip: () -> Unit
+    onNavigateToTip: () -> Unit,
+    currencySymbol: String = "$"
 ) {
     val receiptData by receiptViewModel.receiptData.collectAsState()
 
@@ -118,7 +121,7 @@ fun AssignItemsScreen(
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    text = "$${String.format("%.2f", item.price)}",
+                                    text = "$currencySymbol${String.format("%.2f", item.price)}",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
@@ -137,7 +140,7 @@ fun AssignItemsScreen(
 
                         if (item.assignedPersons.size > 1) {
                             Text(
-                                text = "$${String.format("%.2f", item.price / item.assignedPersons.size)} each",
+                                text = "$currencySymbol${String.format("%.2f", item.price / item.assignedPersons.size)} each",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -161,6 +164,9 @@ fun AssignItemsScreen(
                                         }
                                     },
                                     label = { Text(person) },
+                                    leadingIcon = {
+                                        PersonAvatar(name = person, size = 20.dp, fontSize = 10.sp)
+                                    },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = MaterialTheme.colorScheme.primary,
                                         selectedLabelColor = MaterialTheme.colorScheme.onPrimary

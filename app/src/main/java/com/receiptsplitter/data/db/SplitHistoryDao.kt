@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import com.receiptsplitter.data.model.SplitHistory
 import kotlinx.coroutines.flow.Flow
 
@@ -30,6 +31,12 @@ interface SplitHistoryDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHistory(history: SplitHistory): Long
+
+    @Update
+    suspend fun updateHistory(history: SplitHistory)
+
+    @Query("SELECT * FROM split_history WHERE id = :id")
+    suspend fun getHistoryById(id: Long): SplitHistory?
 
     @Delete
     suspend fun deleteHistory(history: SplitHistory)

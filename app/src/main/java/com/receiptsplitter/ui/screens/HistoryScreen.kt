@@ -55,7 +55,9 @@ import java.util.Locale
 fun HistoryScreen(
     historyViewModel: HistoryViewModel,
     onNavigateBack: () -> Unit,
-    onNavigateToPersonTotals: () -> Unit
+    onNavigateToPersonTotals: () -> Unit,
+    onNavigateToDetail: (Long) -> Unit = {},
+    currencySymbol: String = "$"
 ) {
     val history by historyViewModel.history.collectAsState()
     val timePeriod by historyViewModel.timePeriod.collectAsState()
@@ -192,7 +194,9 @@ fun HistoryScreen(
                         HistoryEntryCard(
                             entry = entry,
                             historyViewModel = historyViewModel,
-                            onDelete = { showDeleteDialog = entry }
+                            onDelete = { showDeleteDialog = entry },
+                            onClick = { onNavigateToDetail(entry.id) },
+                            currencySymbol = currencySymbol
                         )
                     }
                     item { Spacer(modifier = Modifier.height(16.dp)) }
@@ -224,11 +228,14 @@ fun HistoryScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryEntryCard(
     entry: SplitHistory,
     historyViewModel: HistoryViewModel,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onClick: () -> Unit = {},
+    currencySymbol: String = "$"
 ) {
     val dateFormat = remember { SimpleDateFormat("MMM d, yyyy 'at' h:mm a", Locale.getDefault()) }
     val personResults = remember(entry.personResults) {
@@ -236,6 +243,7 @@ fun HistoryEntryCard(
     }
 
     Card(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -269,7 +277,7 @@ fun HistoryEntryCard(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "$${String.format("%.2f", entry.totalAmount)}",
+                        "$currencySymbol${String.format("%.2f", entry.totalAmount)}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -301,7 +309,7 @@ fun HistoryEntryCard(
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        "$${String.format("%.2f", person.total)}",
+                        "$currencySymbol${String.format("%.2f", person.total)}",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
@@ -315,17 +323,17 @@ fun HistoryEntryCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    "Subtotal: $${String.format("%.2f", entry.subtotal)}",
+                    "Subtotal: $currencySymbol${String.format("%.2f", entry.subtotal)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    "Tax: $${String.format("%.2f", entry.tax)}",
+                    "Tax: $currencySymbol${String.format("%.2f", entry.tax)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    "Tip: $${String.format("%.2f", entry.tip)}",
+                    "Tip: $currencySymbol${String.format("%.2f", entry.tip)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

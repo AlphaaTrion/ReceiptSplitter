@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.receiptsplitter.data.db.AppDatabase
+import com.receiptsplitter.data.model.HistoryReceiptItem
 import com.receiptsplitter.data.model.PersonItemResult
 import com.receiptsplitter.data.model.PersonSplitResult
 import com.receiptsplitter.data.model.SplitHistory
@@ -83,7 +84,9 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         results: List<SplitResult>,
         subtotal: Double,
         tax: Double,
-        tip: Double
+        tip: Double,
+        receiptImagePath: String? = null,
+        items: List<com.receiptsplitter.data.model.ReceiptItem> = emptyList()
     ) {
         viewModelScope.launch {
             val personResults = results.map { result ->
@@ -103,6 +106,11 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                 )
             }
 
+            // Save items for potential re-splitting
+            val itemsJsonStr = if (items.isNotEmpty()) {
+                gson.toJson(items.map { HistoryReceiptItem(it.name, it.price, it.quantity) })
+            } else ""
+
             val history = SplitHistory(
                 timestamp = System.currentTimeMillis(),
                 groupName = groupName,
@@ -111,11 +119,33 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                 totalAmount = results.sumOf { it.total },
                 subtotal = subtotal,
                 tax = tax,
-                tip = tip
+                tip = tip,
+                receiptImagePath = receiptImagePath,
+                itemsJson = itemsJsonStr
             )
 
             historyDao.insertHistory(history)
         }
+    }
+
+    fun updateHistoryEntry(history: SplitHistory) {
+        viewModelScope.launch {
+            historyDao.updateHistory(history)
+        }
+    }
+
+    fun parseHistoryItems(json: String): List<HistoryReceiptItem> {
+        return try {
+            if (json.isBlank()) return emptyList()
+            val type = object : TypeToken<List<HistoryReceiptItem>>() {}.type
+            gson.fromJson(json, type) ?: emptyList()
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+
+    fun serializeHistoryItems(items: List<HistoryReceiptItem>): String {
+        return gson.toJson(items)
     }
 
     fun deleteHistoryEntry(history: SplitHistory) {

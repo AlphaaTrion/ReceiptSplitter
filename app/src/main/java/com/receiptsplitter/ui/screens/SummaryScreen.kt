@@ -45,11 +45,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.receiptsplitter.ui.components.PersonAvatar
 import com.receiptsplitter.ui.viewmodel.HistoryViewModel
 import com.receiptsplitter.ui.viewmodel.ProfileViewModel
 import com.receiptsplitter.ui.viewmodel.ReceiptViewModel
 import com.receiptsplitter.ui.viewmodel.SplitResult
 import android.content.Intent
+import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,7 +62,8 @@ fun SummaryScreen(
     groupName: String,
     personNames: List<String>,
     onNavigateBack: () -> Unit,
-    onNavigateHome: () -> Unit
+    onNavigateHome: () -> Unit,
+    currencySymbol: String = "$"
 ) {
     val splitResults by receiptViewModel.splitResults.collectAsState()
     val context = LocalContext.current
@@ -112,7 +115,7 @@ fun SummaryScreen(
                         )
                         val grandTotal = splitResults.sumOf { it.total }
                         Text(
-                            "$${String.format("%.2f", grandTotal)}",
+                            "$currencySymbol${String.format("%.2f", grandTotal)}",
                             style = MaterialTheme.typography.displayLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -128,7 +131,7 @@ fun SummaryScreen(
 
             // Individual breakdowns
             items(splitResults) { result ->
-                PersonSummaryCard(result)
+                PersonSummaryCard(result, currencySymbol)
             }
 
             // Share button
@@ -136,7 +139,7 @@ fun SummaryScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = {
-                        val shareText = buildShareText(splitResults)
+                        val shareText = buildShareText(splitResults, currencySymbol)
                         val sendIntent = Intent().apply {
                             action = Intent.ACTION_SEND
                             putExtra(Intent.EXTRA_TEXT, shareText)
@@ -179,7 +182,9 @@ fun SummaryScreen(
                             results = splitResults,
                             subtotal = receiptData.subtotal,
                             tax = receiptData.tax,
-                            tip = receiptViewModel.getTipAmount()
+                            tip = receiptViewModel.getTipAmount(),
+                            receiptImagePath = receiptViewModel.getImagePath(),
+                            items = receiptData.items
                         )
                         receiptViewModel.resetReceipt()
                         onNavigateHome()
@@ -235,7 +240,7 @@ fun SummaryScreen(
 }
 
 @Composable
-fun PersonSummaryCard(result: SplitResult) {
+fun PersonSummaryCard(result: SplitResult, currencySymbol: String = "$") {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -255,11 +260,7 @@ fun PersonSummaryCard(result: SplitResult) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Default.Person,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
+                    PersonAvatar(name = result.personName, size = 32.dp, fontSize = 14.sp)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         result.personName,
@@ -268,7 +269,7 @@ fun PersonSummaryCard(result: SplitResult) {
                     )
                 }
                 Text(
-                    "$${String.format("%.2f", result.total)}",
+                    "$currencySymbol${String.format("%.2f", result.total)}",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -293,7 +294,7 @@ fun PersonSummaryCard(result: SplitResult) {
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        "$${String.format("%.2f", sharePrice)}",
+                        "$currencySymbol${String.format("%.2f", sharePrice)}",
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -304,9 +305,9 @@ fun PersonSummaryCard(result: SplitResult) {
             Spacer(modifier = Modifier.height(8.dp))
 
             // Subtotal, tax, tip
-            SummaryDetailRow("Items", result.itemsSubtotal)
-            SummaryDetailRow("Tax", result.taxShare)
-            SummaryDetailRow("Tip", result.tipShare)
+            SummaryDetailRow("Items", result.itemsSubtotal, currencySymbol)
+            SummaryDetailRow("Tax", result.taxShare, currencySymbol)
+            SummaryDetailRow("Tip", result.tipShare, currencySymbol)
 
             Spacer(modifier = Modifier.height(4.dp))
             Divider()
@@ -322,7 +323,7 @@ fun PersonSummaryCard(result: SplitResult) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "$${String.format("%.2f", result.total)}",
+                    "$currencySymbol${String.format("%.2f", result.total)}",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -333,7 +334,7 @@ fun PersonSummaryCard(result: SplitResult) {
 }
 
 @Composable
-fun SummaryDetailRow(label: String, amount: Double) {
+fun SummaryDetailRow(label: String, amount: Double, currencySymbol: String = "$") {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -346,34 +347,34 @@ fun SummaryDetailRow(label: String, amount: Double) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            "$${String.format("%.2f", amount)}",
+            "$currencySymbol${String.format("%.2f", amount)}",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
 
-private fun buildShareText(results: List<SplitResult>): String {
+private fun buildShareText(results: List<SplitResult>, currencySymbol: String = "$"): String {
     val sb = StringBuilder()
     sb.appendLine("Receipt Split Summary")
     sb.appendLine("=" .repeat(30))
     sb.appendLine()
 
     results.forEach { result ->
-        sb.appendLine("${result.personName}: $${String.format("%.2f", result.total)}")
+        sb.appendLine("${result.personName}: $currencySymbol${String.format("%.2f", result.total)}")
         result.items.forEach { item ->
             val shareCount = item.assignedPersons.size
             val sharePrice = item.price / shareCount
             val itemLabel = if (shareCount > 1) "  ${item.name} (1/${shareCount})" else "  ${item.name}"
-            sb.appendLine("$itemLabel - $${String.format("%.2f", sharePrice)}")
+            sb.appendLine("$itemLabel - $currencySymbol${String.format("%.2f", sharePrice)}")
         }
-        sb.appendLine("  Tax: $${String.format("%.2f", result.taxShare)}")
-        sb.appendLine("  Tip: $${String.format("%.2f", result.tipShare)}")
+        sb.appendLine("  Tax: $currencySymbol${String.format("%.2f", result.taxShare)}")
+        sb.appendLine("  Tip: $currencySymbol${String.format("%.2f", result.tipShare)}")
         sb.appendLine()
     }
 
     val grandTotal = results.sumOf { it.total }
-    sb.appendLine("Grand Total: $${String.format("%.2f", grandTotal)}")
+    sb.appendLine("Grand Total: $currencySymbol${String.format("%.2f", grandTotal)}")
     sb.appendLine()
     sb.appendLine("Split with Receipt Splitter")
 

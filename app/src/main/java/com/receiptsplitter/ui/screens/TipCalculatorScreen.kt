@@ -35,6 +35,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,12 +50,21 @@ fun TipCalculatorScreen(
     receiptViewModel: ReceiptViewModel,
     onNavigateBack: () -> Unit,
     onNavigateToSummary: () -> Unit,
-    standalone: Boolean = false
+    standalone: Boolean = false,
+    currencySymbol: String = "$",
+    defaultTipPercentage: Double = 18.0
 ) {
     val receiptData by receiptViewModel.receiptData.collectAsState()
     val tipPercentage by receiptViewModel.tipPercentage.collectAsState()
     val customTipAmount by receiptViewModel.customTipAmount.collectAsState()
     val useCustomTip by receiptViewModel.useCustomTip.collectAsState()
+
+    // Auto-select default tip on first load
+    val hasInitialized = remember { mutableStateOf(false) }
+    if (!hasInitialized.value) {
+        receiptViewModel.setTipPercentage(defaultTipPercentage)
+        hasInitialized.value = true
+    }
 
     val presetPercentages = listOf(10.0, 15.0, 18.0, 20.0, 25.0)
     val subtotal = receiptData.subtotal
@@ -113,7 +123,7 @@ fun TipCalculatorScreen(
                                 }
                             },
                             label = { Text("Subtotal") },
-                            prefix = { Text("$") },
+                            prefix = { Text(currencySymbol) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -137,8 +147,8 @@ fun TipCalculatorScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        SummaryRow("Subtotal", subtotal)
-                        SummaryRow("Tax", receiptData.tax)
+                        SummaryRow("Subtotal", subtotal, currencySymbol)
+                        SummaryRow("Tax", receiptData.tax, currencySymbol)
                     }
                 }
             }
@@ -194,7 +204,7 @@ fun TipCalculatorScreen(
                             }
                         },
                         label = { Text("Custom Tip Amount") },
-                        prefix = { Text("$") },
+                        prefix = { Text(currencySymbol) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -203,7 +213,7 @@ fun TipCalculatorScreen(
                     if (subtotal > 0) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            "Tip: $${String.format("%.2f", tipAmount)} (${String.format("%.1f", if (subtotal > 0) (tipAmount / subtotal) * 100 else 0.0)}%)",
+                            "Tip: $currencySymbol${String.format("%.2f", tipAmount)} (${String.format("%.1f", if (subtotal > 0) (tipAmount / subtotal) * 100 else 0.0)}%)",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium
@@ -221,9 +231,9 @@ fun TipCalculatorScreen(
                     )
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        SummaryRow("Subtotal", subtotal)
-                        SummaryRow("Tax", receiptData.tax)
-                        SummaryRow("Tip", tipAmount)
+                        SummaryRow("Subtotal", subtotal, currencySymbol)
+                        SummaryRow("Tax", receiptData.tax, currencySymbol)
+                        SummaryRow("Tip", tipAmount, currencySymbol)
                         Spacer(modifier = Modifier.height(4.dp))
                         Divider()
                         Spacer(modifier = Modifier.height(4.dp))
@@ -237,7 +247,7 @@ fun TipCalculatorScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                "$${String.format("%.2f", totalWithTip)}",
+                                "$currencySymbol${String.format("%.2f", totalWithTip)}",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -266,7 +276,7 @@ fun TipCalculatorScreen(
 }
 
 @Composable
-fun SummaryRow(label: String, amount: Double) {
+fun SummaryRow(label: String, amount: Double, currencySymbol: String = "$") {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -275,7 +285,7 @@ fun SummaryRow(label: String, amount: Double) {
     ) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
         Text(
-            "$${String.format("%.2f", amount)}",
+            "$currencySymbol${String.format("%.2f", amount)}",
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Medium
         )

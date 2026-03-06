@@ -19,6 +19,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.AlertDialog
@@ -47,7 +49,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.receiptsplitter.data.model.Profile
+import com.receiptsplitter.ui.components.PersonAvatar
 import com.receiptsplitter.ui.viewmodel.ProfileViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -125,7 +129,8 @@ fun ProfileScreen(
                     ProfileCard(
                         profile = profile,
                         onEdit = { editingProfile = profile },
-                        onDelete = { showDeleteConfirm = profile }
+                        onDelete = { showDeleteConfirm = profile },
+                        onToggleFavorite = { profileViewModel.toggleFavorite(profile) }
                     )
                 }
             }
@@ -186,12 +191,15 @@ fun ProfileScreen(
 fun ProfileCard(
     profile: Profile,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onToggleFavorite: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = if (profile.isFavorite)
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+            else MaterialTheme.colorScheme.surfaceVariant
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
@@ -210,6 +218,13 @@ fun ProfileCard(
                     style = MaterialTheme.typography.titleMedium
                 )
                 Row {
+                    IconButton(onClick = onToggleFavorite) {
+                        Icon(
+                            if (profile.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = if (profile.isFavorite) "Unpin" else "Pin",
+                            tint = if (profile.isFavorite) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     IconButton(onClick = onEdit) {
                         Icon(
                             Icons.Default.Edit,
@@ -245,11 +260,7 @@ fun ProfileCard(
                         onClick = { },
                         label = { Text(name, style = MaterialTheme.typography.bodySmall) },
                         leadingIcon = {
-                            Icon(
-                                Icons.Default.Person,
-                                contentDescription = null,
-                                modifier = Modifier.height(16.dp)
-                            )
+                            PersonAvatar(name = name, size = 20.dp, fontSize = 10.sp)
                         }
                     )
                 }
