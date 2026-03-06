@@ -62,6 +62,7 @@ fun ReviewItemsScreen(
     var showAddItemDialog by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<ReceiptItem?>(null) }
     var showEditTaxDialog by remember { mutableStateOf(false) }
+    var showEditSubtotalDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -181,14 +182,24 @@ fun ReviewItemsScreen(
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text("Subtotal", style = MaterialTheme.typography.bodyLarge)
-                                Text(
-                                    "$${String.format("%.2f", receiptData.subtotal)}",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        "$${String.format("%.2f", receiptData.subtotal)}",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    IconButton(onClick = { showEditSubtotalDialog = true }) {
+                                        Icon(
+                                            Icons.Default.Edit,
+                                            contentDescription = "Edit Subtotal",
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                             Row(
@@ -276,6 +287,39 @@ fun ReviewItemsScreen(
             onConfirm = { name, price ->
                 receiptViewModel.updateItem(item.copy(name = name, price = price))
                 editingItem = null
+            }
+        )
+    }
+
+    // Edit Subtotal Dialog
+    if (showEditSubtotalDialog) {
+        var subtotalValue by remember { mutableStateOf(receiptData.subtotal.toString()) }
+        AlertDialog(
+            onDismissRequest = { showEditSubtotalDialog = false },
+            title = { Text("Edit Subtotal") },
+            text = {
+                OutlinedTextField(
+                    value = subtotalValue,
+                    onValueChange = { subtotalValue = it },
+                    label = { Text("Subtotal Amount") },
+                    prefix = { Text("$") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    subtotalValue.toDoubleOrNull()?.let { receiptViewModel.updateSubtotal(it) }
+                    showEditSubtotalDialog = false
+                }) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditSubtotalDialog = false }) {
+                    Text("Cancel")
+                }
             }
         )
     }
