@@ -376,7 +376,7 @@ private fun buildShareText(results: List<SplitResult>, currencySymbol: String = 
     val grandTotal = results.sumOf { it.total }
     sb.appendLine("Grand Total: $currencySymbol${String.format("%.2f", grandTotal)}")
     sb.appendLine()
-    sb.appendLine("Split with Receipt Splitter")
+    sb.appendLine("Split with Bill Split")
 
     return sb.toString()
 }

@@ -17,7 +17,22 @@ enum class Currency(val code: String, val symbol: String, val displayName: Strin
     INR("INR", "₹", "Indian Rupee"),
     MXN("MXN", "MX$", "Mexican Peso"),
     BRL("BRL", "R$", "Brazilian Real"),
-    KRW("KRW", "₩", "South Korean Won")
+    KRW("KRW", "₩", "South Korean Won"),
+    QAR("QAR", "﷼", "Qatari Riyal"),
+    SAR("SAR", "﷼", "Saudi Riyal"),
+    AED("AED", "د.إ", "UAE Dirham"),
+    BHD("BHD", "BD", "Bahraini Dinar"),
+    KWD("KWD", "د.ك", "Kuwaiti Dinar"),
+    OMR("OMR", "﷼", "Omani Rial"),
+    EGP("EGP", "E£", "Egyptian Pound"),
+    TRY("TRY", "₺", "Turkish Lira"),
+    CHF("CHF", "CHF", "Swiss Franc"),
+    SGD("SGD", "S$", "Singapore Dollar"),
+    NZD("NZD", "NZ$", "New Zealand Dollar"),
+    THB("THB", "฿", "Thai Baht"),
+    PHP("PHP", "₱", "Philippine Peso"),
+    PKR("PKR", "₨", "Pakistani Rupee"),
+    JOD("JOD", "JD", "Jordanian Dinar")
 }
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {

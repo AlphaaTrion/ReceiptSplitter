@@ -118,7 +118,7 @@ fun HomeScreen(
             TopAppBar(
                 title = {
                     Text(
-                        "Receipt Splitter",
+                        "Bill Split",
                         style = MaterialTheme.typography.headlineMedium
                     )
                 },
@@ -147,7 +147,7 @@ fun HomeScreen(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.app_logo),
-                contentDescription = "Receipt Splitter Logo",
+                contentDescription = "Bill Split Logo",
                 modifier = Modifier.size(120.dp)
             )
 
