@@ -86,7 +86,9 @@ class ReceiptViewModel(application: Application) : AndroidViewModel(application)
                 }
 
                 val data = ocrHelper.recognizeTextFromFile(localFile)
-                _receiptData.value = data
+                // Always compute subtotal from the parsed items so it stays in sync
+                val computedSubtotal = data.items.sumOf { it.price * it.quantity }
+                _receiptData.value = data.copy(subtotal = computedSubtotal)
 
                 // Clean up temp file if we created one
                 if (uri.scheme == "content") {
