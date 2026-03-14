@@ -101,16 +101,53 @@ class OcrService {
     }
     rows.add(currentRow);
 
+    // Build merged row text strings, handling multi-line items
+    // (e.g., item name on one line, subitem/modifier + price on next line)
+    final mergedRows = <_MergedRow>[];
+    for (final row in rows) {
+      row.sort((a, b) => a.left.compareTo(b.left));
+      final rowText = row.map((e) => e.text).join(' ');
+      final leftEdge = row.first.left;
+      mergedRows.add(_MergedRow(text: rowText, left: leftEdge));
+    }
+
+    // Detect the typical left margin for main items (most common left position)
+    final leftPositions = mergedRows.map((r) => r.left).toList()..sort();
+    final baseLeft = leftPositions.isNotEmpty ? leftPositions[leftPositions.length ~/ 4] : 0.0;
+
+    // Merge subitem lines into the previous main item line.
+    // A subitem line is one that is indented further right AND has no price,
+    // OR is indented AND the previous line had no price (item name only).
+    final finalRows = <String>[];
+    for (int i = 0; i < mergedRows.length; i++) {
+      final row = mergedRows[i];
+      final rowText = row.text;
+      final hasPrice = RegExp(r'[\$]?[\d]+[.,][\d]{2}').hasMatch(rowText);
+      final isIndented = row.left > baseLeft + 20;
+
+      if (finalRows.isNotEmpty && isIndented && !hasPrice) {
+        // Subitem without price — append to previous row as modifier
+        finalRows[finalRows.length - 1] = '${finalRows.last} $rowText';
+      } else if (finalRows.isNotEmpty && hasPrice) {
+        // Check if the previous row had no price — merge this price line into it
+        final prevHasPrice = RegExp(r'[\$]?[\d]+[.,][\d]{2}').hasMatch(finalRows.last);
+        if (!prevHasPrice) {
+          finalRows[finalRows.length - 1] = '${finalRows.last} $rowText';
+        } else {
+          finalRows.add(rowText);
+        }
+      } else {
+        finalRows.add(rowText);
+      }
+    }
+
     final items = <ReceiptItem>[];
     double subtotal = 0;
     double tax = 0;
     double total = 0;
     bool pastSubtotal = false;
 
-    for (final row in rows) {
-      // Sort elements within row left to right
-      row.sort((a, b) => a.left.compareTo(b.left));
-      final rowText = row.map((e) => e.text).join(' ');
+    for (final rowText in finalRows) {
       final lowerRow = rowText.toLowerCase().trim();
 
       // Skip empty or very short lines
@@ -314,4 +351,11 @@ class _OcrLine {
     required this.left,
     required this.right,
   });
+}
+
+class _MergedRow {
+  final String text;
+  final double left;
+
+  _MergedRow({required this.text, required this.left});
 }

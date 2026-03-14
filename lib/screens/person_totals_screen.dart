@@ -119,7 +119,7 @@ class _PersonTotalsScreenState extends State<PersonTotalsScreen> {
             child: sorted.isEmpty
                 ? const Center(child: Text('No data yet. Complete some splits first!'))
                 : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                     itemCount: sorted.length,
                     itemBuilder: (context, index) {
                       final entry = sorted[index];

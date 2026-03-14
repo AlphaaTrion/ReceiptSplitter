@@ -99,7 +99,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             child: filtered.isEmpty
                 ? const Center(child: Text('No split history yet.'))
                 : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                     itemCount: filtered.length,
                     itemBuilder: (context, index) {
                       final entry = filtered[index];
