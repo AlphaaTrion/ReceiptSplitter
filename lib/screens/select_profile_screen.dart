@@ -194,7 +194,7 @@ class _SelectProfileScreenState extends State<SelectProfileScreen> {
         ),
       ),
       bottomNavigationBar: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: const EdgeInsets.all(16),
         child: FilledButton.icon(
           onPressed: _continue,
           icon: const Icon(Icons.arrow_forward),

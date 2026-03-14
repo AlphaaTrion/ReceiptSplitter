@@ -207,7 +207,6 @@ class _SummaryScreenState extends State<SummaryScreen> {
               icon: Icon(_saved ? Icons.home : Icons.check),
               label: Text(_saved ? 'Back to Home' : 'Save & New Split'),
             ),
-            const SizedBox(height: 32),
           ],
         ),
       ),

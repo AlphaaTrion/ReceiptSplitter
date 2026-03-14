@@ -58,7 +58,7 @@ class ReviewItemsScreen extends StatelessWidget {
               ],
             ),
       bottomNavigationBar: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: const EdgeInsets.all(16),
         child: FilledButton.icon(
           onPressed: receipt.items.isEmpty
               ? null

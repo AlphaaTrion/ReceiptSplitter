@@ -41,7 +41,12 @@ class ReceiptProvider extends ChangeNotifier {
 
     try {
       final picker = ImagePicker();
-      final picked = await picker.pickImage(source: source, maxWidth: 2048, maxHeight: 2048);
+      final picked = await picker.pickImage(
+        source: source,
+        maxWidth: 2048,
+        maxHeight: 2048,
+        preferredCameraDevice: CameraDevice.rear,
+      );
       if (picked == null) {
         _isProcessing = false;
         notifyListeners();

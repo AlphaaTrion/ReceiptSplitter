@@ -21,7 +21,7 @@ class ProfileScreen extends StatelessWidget {
       body: profiles.isEmpty
           ? const Center(child: Text('No profiles yet. Tap + to create one.'))
           : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+              padding: const EdgeInsets.all(16),
               itemCount: profiles.length,
               itemBuilder: (context, index) {
                 final profile = profiles[index];

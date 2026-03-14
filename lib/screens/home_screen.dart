@@ -109,8 +109,7 @@ class HomeScreen extends StatelessWidget {
                 onTap: () => Navigator.pushNamed(context, '/settings'),
               ),
             ),
-            // Extra padding at bottom to avoid nav bar overlap
-            const SizedBox(height: 32),
+            const SizedBox(height: 16),
           ],
         ),
       ),

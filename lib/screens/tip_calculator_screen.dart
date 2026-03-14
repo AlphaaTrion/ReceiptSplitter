@@ -260,7 +260,7 @@ class _TipCalculatorScreenState extends State<TipCalculatorScreen> {
         ),
       ),
       bottomNavigationBar: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: const EdgeInsets.all(16),
         child: FilledButton.icon(
           onPressed: () => Navigator.pushNamed(context, '/summary'),
           icon: const Icon(Icons.arrow_forward),
