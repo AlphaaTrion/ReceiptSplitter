@@ -121,13 +121,14 @@ class _SummaryScreenState extends State<SummaryScreen> {
           IconButton(icon: const Icon(Icons.share), onPressed: _shareSummary),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Card(
-              color: Theme.of(context).colorScheme.primaryContainer,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Card(
+                color: Theme.of(context).colorScheme.primaryContainer,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -205,9 +206,12 @@ class _SummaryScreenState extends State<SummaryScreen> {
                       Navigator.popUntil(context, (route) => route.isFirst);
                     },
               icon: Icon(_saved ? Icons.home : Icons.check),
-              label: Text(_saved ? 'Back to Home' : 'Save & New Split'),
-            ),
-          ],
+                label: Text(_saved ? 'Back to Home' : 'Save & New Split'),
+              ),
+
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );

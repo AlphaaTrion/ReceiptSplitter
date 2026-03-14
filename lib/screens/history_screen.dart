@@ -47,9 +47,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Time period filter
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Time period filter
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -114,8 +115,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       );
                     },
                   ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -12,9 +12,10 @@ class SettingsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
           // Currency selector
           Card(
             child: ListTile(
@@ -67,9 +68,10 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: Text('Take a photo, assign items, and split the bill with friends.'),
                 ),
               ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -28,12 +28,13 @@ class HistoryDetailScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Receipt image
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Receipt image
             if (entry.receiptImagePath != null &&
                 File(entry.receiptImagePath!).existsSync())
               Card(
@@ -120,8 +121,11 @@ class HistoryDetailScreen extends StatelessWidget {
                               fontWeight: FontWeight.bold,
                             )),
                   ),
-                )),
-          ],
+                  )),
+
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );

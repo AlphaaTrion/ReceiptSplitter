@@ -75,12 +75,13 @@ class _TipCalculatorScreenState extends State<TipCalculatorScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Tip Calculator')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Bill Amount', style: Theme.of(context).textTheme.titleMedium),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Bill Amount', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             TextField(
               controller: _subtotalCtrl,
@@ -173,8 +174,9 @@ class _TipCalculatorScreenState extends State<TipCalculatorScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 32),
-          ],
+              const SizedBox(height: 32),
+            ],
+          ),
         ),
       ),
     );
@@ -183,12 +185,13 @@ class _TipCalculatorScreenState extends State<TipCalculatorScreen> {
   Widget _buildWithReceipt(BuildContext context, String cs, ReceiptProvider receipt) {
     return Scaffold(
       appBar: AppBar(title: const Text('Tip Calculator')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Card(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -264,8 +267,9 @@ class _TipCalculatorScreenState extends State<TipCalculatorScreen> {
               label: const Text('View Summary'),
             ),
 
-            const SizedBox(height: 16),
-          ],
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );

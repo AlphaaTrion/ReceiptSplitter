@@ -22,8 +22,9 @@ class AssignItemsScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -105,6 +106,7 @@ class AssignItemsScreen extends StatelessWidget {
 
             const SizedBox(height: 16),
           ],
+        ),
         ),
       ),
     );

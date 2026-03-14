@@ -45,9 +45,10 @@ class _PersonTotalsScreenState extends State<PersonTotalsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Person Totals')),
-      body: Column(
-        children: [
-          // Time period filter
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Time period filter
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -166,8 +167,9 @@ class _PersonTotalsScreenState extends State<PersonTotalsScreen> {
                       );
                     },
                   ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

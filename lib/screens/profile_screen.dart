@@ -18,10 +18,11 @@ class ProfileScreen extends StatelessWidget {
         onPressed: () => _showProfileDialog(context, profileProvider),
         child: const Icon(Icons.add),
       ),
-      body: profiles.isEmpty
-          ? const Center(child: Text('No profiles yet. Tap + to create one.'))
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
+      body: SafeArea(
+        child: profiles.isEmpty
+            ? const Center(child: Text('No profiles yet. Tap + to create one.'))
+            : ListView.builder(
+                padding: const EdgeInsets.all(16),
               itemCount: profiles.length,
               itemBuilder: (context, index) {
                 final profile = profiles[index];
@@ -31,8 +32,9 @@ class ProfileScreen extends StatelessWidget {
                   onDelete: () => profileProvider.deleteProfile(profile.id!),
                   onToggleFavorite: () => profileProvider.toggleFavorite(profile),
                 );
-              },
-            ),
+                },
+              ),
+      ),
     );
   }
 

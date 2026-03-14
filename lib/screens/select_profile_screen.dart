@@ -105,12 +105,13 @@ class _SelectProfileScreenState extends State<SelectProfileScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Select Group')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SegmentedButton<bool>(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SegmentedButton<bool>(
               segments: const [
                 ButtonSegment(value: true, label: Text('Quick Group'), icon: Icon(Icons.flash_on)),
                 ButtonSegment(value: false, label: Text('Saved Profile'), icon: Icon(Icons.group)),
@@ -200,8 +201,9 @@ class _SelectProfileScreenState extends State<SelectProfileScreen> {
               label: const Text('Continue'),
             ),
 
-            const SizedBox(height: 16),
-          ],
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );

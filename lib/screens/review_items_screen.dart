@@ -18,8 +18,9 @@ class ReviewItemsScreen extends StatelessWidget {
       ),
       body: receipt.isProcessing
           ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+          : SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -74,6 +75,7 @@ class ReviewItemsScreen extends StatelessWidget {
                   // Extra space so FAB doesn't overlap content
                   const SizedBox(height: 80),
                 ],
+              ),
               ),
             ),
       floatingActionButton: receipt.isProcessing
