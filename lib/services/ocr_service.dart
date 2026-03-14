@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import '../models/receipt_item.dart';
@@ -24,7 +23,7 @@ class OcrService {
     final inputImage = InputImage.fromFilePath(imagePath);
     final recognizedText = await _textRecognizer.processImage(inputImage);
 
-    // Try spatial parsing first (groups text by vertical position)
+    // Try spatial parsing first (groups text lines by vertical position)
     var result = _spatialParse(recognizedText);
     if (result.items.isEmpty) {
       // Fallback to line-by-line
@@ -33,48 +32,75 @@ class OcrService {
     return result;
   }
 
+  /// Check if text is a skip keyword (headers, footers, non-item text)
+  bool _isSkipLine(String lower) {
+    const skipWords = [
+      'gratuity', 'suggested', 'merchant copy', 'customer copy',
+      'thank you', 'welcome', 'server:', 'cashier', 'table',
+      'guest', 'check #', 'check:', 'order #',
+      'date:', 'time:',
+      'visa', 'mastercard', 'amex', 'discover', 'card #',
+      'auth:', 'approval', 'change due', 'cash tendered',
+      'balance', 'rewards', 'savings', 'you saved',
+      'dine in', 'take out', 'delivery', 'phone:',
+      'address', 'www.', 'http', '.com',
+      'receipt', 'invoice',
+    ];
+    for (final word in skipWords) {
+      if (lower.contains(word)) return true;
+    }
+    return false;
+  }
+
+  /// Check if a line is a tip suggestion line (e.g., "18% = $12.34")
+  bool _isTipSuggestion(String lower) {
+    if (lower.contains('tip') && (lower.contains('%') || lower.contains('guide'))) return true;
+    // Pattern like "18% = $12.34" or "20% 15.00"
+    if (RegExp(r'^\s*\d+\.?\d*\s*%').hasMatch(lower)) return true;
+    return false;
+  }
+
   OcrResult _spatialParse(RecognizedText recognizedText) {
-    // Collect all text elements with bounding boxes
-    final elements = <_TextElement>[];
+    // Use ML Kit's line-level data for better grouping
+    final lines = <_OcrLine>[];
     for (final block in recognizedText.blocks) {
       for (final line in block.lines) {
-        for (final element in line.elements) {
-          final box = element.boundingBox;
-          elements.add(_TextElement(
-            text: element.text,
-            left: box.left,
-            top: box.top,
-            bottom: box.bottom,
-            right: box.right,
-          ));
-        }
+        final box = line.boundingBox;
+        lines.add(_OcrLine(
+          text: line.text,
+          top: box.top,
+          bottom: box.bottom,
+          left: box.left,
+          right: box.right,
+        ));
       }
     }
 
-    if (elements.isEmpty) {
+    if (lines.isEmpty) {
       return OcrResult(items: [], subtotal: 0, tax: 0, total: 0);
     }
 
-    // Sort by vertical position
-    elements.sort((a, b) => a.top.compareTo(b.top));
+    // Sort lines by vertical position
+    lines.sort((a, b) => a.top.compareTo(b.top));
 
-    // Group into rows (elements within similar Y position)
-    final rows = <List<_TextElement>>[];
-    List<_TextElement> currentRow = [elements.first];
-    for (int i = 1; i < elements.length; i++) {
+    // Group lines that are at similar Y positions into rows
+    // This handles cases where item name and price are in different blocks
+    final rows = <List<_OcrLine>>[];
+    List<_OcrLine> currentRow = [lines.first];
+    for (int i = 1; i < lines.length; i++) {
       final midCurrent = (currentRow.first.top + currentRow.first.bottom) / 2;
-      final midNext = (elements[i].top + elements[i].bottom) / 2;
+      final midNext = (lines[i].top + lines[i].bottom) / 2;
       final height = currentRow.first.bottom - currentRow.first.top;
-      if ((midNext - midCurrent).abs() < height * 0.5) {
-        currentRow.add(elements[i]);
+      final threshold = max(height * 0.6, 10.0);
+      if ((midNext - midCurrent).abs() < threshold) {
+        currentRow.add(lines[i]);
       } else {
         rows.add(currentRow);
-        currentRow = [elements[i]];
+        currentRow = [lines[i]];
       }
     }
     rows.add(currentRow);
 
-    // Build row strings (left to right)
     final items = <ReceiptItem>[];
     double subtotal = 0;
     double tax = 0;
@@ -82,74 +108,101 @@ class OcrService {
     bool pastSubtotal = false;
 
     for (final row in rows) {
+      // Sort elements within row left to right
       row.sort((a, b) => a.left.compareTo(b.left));
       final rowText = row.map((e) => e.text).join(' ');
+      final lowerRow = rowText.toLowerCase().trim();
+
+      // Skip empty or very short lines
+      if (lowerRow.length < 2) continue;
+
+      // Skip header/footer/non-item lines
+      if (_isSkipLine(lowerRow)) continue;
+      if (_isTipSuggestion(lowerRow)) continue;
 
       if (pastSubtotal) {
-        // Look for tax/total after subtotal
-        final taxMatch = RegExp(r'tax[:\s]*\$?([\d]+\.[\d]{2})', caseSensitive: false).firstMatch(rowText);
-        final totalMatch = RegExp(r'total[:\s]*\$?([\d]+\.[\d]{2})', caseSensitive: false).firstMatch(rowText);
+        // After subtotal, look for tax and total
+        final taxMatch = RegExp(r'tax[:\s]*[\$]?([\d]+[.,][\d]{2})', caseSensitive: false).firstMatch(rowText);
+        final totalMatch = RegExp(r'(?:grand\s*)?total[:\s]*[\$]?([\d]+[.,][\d]{2})', caseSensitive: false).firstMatch(rowText);
         if (taxMatch != null) {
-          tax = double.tryParse(taxMatch.group(1)!) ?? tax;
+          tax = double.tryParse(taxMatch.group(1)!.replaceAll(',', '.')) ?? tax;
         }
-        if (totalMatch != null) {
-          total = double.tryParse(totalMatch.group(1)!) ?? total;
+        if (totalMatch != null && !lowerRow.contains('subtotal')) {
+          total = double.tryParse(totalMatch.group(1)!.replaceAll(',', '.')) ?? total;
         }
         continue;
       }
 
-      // Check for subtotal/total markers
-      final lowerRow = rowText.toLowerCase();
-      if (lowerRow.contains('subtotal') || lowerRow.contains('sub total')) {
-        final match = RegExp(r'\$?([\d]+\.[\d]{2})').firstMatch(rowText);
-        if (match != null) subtotal = double.tryParse(match.group(1)!) ?? 0;
-        pastSubtotal = true;
-        continue;
-      }
-      if (lowerRow.contains('total') && !lowerRow.contains('subtotal')) {
-        final match = RegExp(r'\$?([\d]+\.[\d]{2})').firstMatch(rowText);
-        if (match != null) total = double.tryParse(match.group(1)!) ?? 0;
+      // Check for subtotal marker
+      if (lowerRow.contains('subtotal') || lowerRow.contains('sub total') || lowerRow.contains('sub-total')) {
+        final match = RegExp(r'[\$]?([\d]+[.,][\d]{2})').firstMatch(rowText);
+        if (match != null) subtotal = double.tryParse(match.group(1)!.replaceAll(',', '.')) ?? 0;
         pastSubtotal = true;
         continue;
       }
 
-      // Skip gratuity/tip suggestion lines
-      if (lowerRow.contains('gratuity') || lowerRow.contains('tip') ||
-          lowerRow.contains('suggested') || lowerRow.contains('merchant copy')) {
+      // Check for tax line (can appear before subtotal on some receipts)
+      if (RegExp(r'^\s*(?:sales\s+)?tax', caseSensitive: false).hasMatch(lowerRow)) {
+        final match = RegExp(r'[\$]?([\d]+[.,][\d]{2})').firstMatch(rowText);
+        if (match != null) tax = double.tryParse(match.group(1)!.replaceAll(',', '.')) ?? tax;
         continue;
       }
 
-      // Try to extract item: look for a price pattern
-      final priceMatches = RegExp(r'\$?([\d]+\.[\d]{2})(?!%)').allMatches(rowText).toList();
+      // Check for total marker (without subtotal)
+      if (RegExp(r'^\s*(?:grand\s*)?total\b', caseSensitive: false).hasMatch(lowerRow) &&
+          !lowerRow.contains('subtotal')) {
+        final match = RegExp(r'[\$]?([\d]+[.,][\d]{2})').firstMatch(rowText);
+        if (match != null) total = double.tryParse(match.group(1)!.replaceAll(',', '.')) ?? 0;
+        pastSubtotal = true;
+        continue;
+      }
+
+      // Try to extract item: look for price patterns
+      // Match prices like $12.34, 12.34, but not percentages like 18%
+      final priceMatches = RegExp(r'[\$]?([\d]+[.,][\d]{2})(?!\s*%)').allMatches(rowText).toList();
       if (priceMatches.isEmpty) continue;
 
-      // Last price match is typically the item price
+      // The rightmost price is typically the item total
       final priceMatch = priceMatches.last;
-      final price = double.tryParse(priceMatch.group(1)!) ?? 0;
+      final priceStr = priceMatch.group(1)!.replaceAll(',', '.');
+      final price = double.tryParse(priceStr) ?? 0;
 
-      // Extract name (everything before the price)
+      // Extract name: everything before the last price, excluding other prices
       String itemName = rowText.substring(0, priceMatch.start).trim();
 
-      // Remove leading quantity (e.g., "8 Golden Soup")
+      // Remove any intermediate prices from the name (e.g., unit price before total)
+      itemName = itemName.replaceAll(RegExp(r'[\$]?\d+[.,]\d{2}'), '').trim();
+
+      // Remove leading quantity (e.g., "2 Golden Soup" or "2x Golden Soup")
       int qty = 1;
-      final qtyMatch = RegExp(r'^(\d+)\s+').firstMatch(itemName);
+      final qtyMatch = RegExp(r'^(\d+)\s*[xX]?\s+').firstMatch(itemName);
       if (qtyMatch != null) {
-        qty = int.tryParse(qtyMatch.group(1)!) ?? 1;
-        itemName = itemName.substring(qtyMatch.end).trim();
+        final parsedQty = int.tryParse(qtyMatch.group(1)!) ?? 1;
+        if (parsedQty > 0 && parsedQty < 100) {
+          qty = parsedQty;
+          itemName = itemName.substring(qtyMatch.end).trim();
+        }
       }
 
-      // Clean up name
-      itemName = itemName.replaceAll(RegExp(r'[\$\#\*]+'), '').trim();
-      if (itemName.isEmpty) continue;
-      // Skip if price has % (it's a percentage, not an item)
-      if (rowText.contains('${priceMatch.group(1)}%')) continue;
+      // Clean up name: remove special chars, extra whitespace
+      itemName = itemName.replaceAll(RegExp(r'[\$\#\*\@]+'), '').trim();
+      itemName = itemName.replaceAll(RegExp(r'\s+'), ' ').trim();
+      // Remove trailing dashes, dots, or colons
+      itemName = itemName.replaceAll(RegExp(r'[\-\.:\s]+$'), '').trim();
+
+      if (itemName.isEmpty || itemName.length < 2) continue;
+
+      // Skip lines that are just numbers or single characters
+      if (RegExp(r'^[\d\s\.\,\-]+$').hasMatch(itemName)) continue;
+
+      // Skip percentage lines (tip suggestions that slipped through)
+      if (rowText.contains(RegExp(r'\d+\.?\d*\s*%'))) continue;
 
       items.add(ReceiptItem(name: itemName, price: price, quantity: qty));
     }
 
-    // Recompute subtotal from items
+    // Recompute subtotal from items (trust our parsing over OCR total)
     final computedSubtotal = items.fold(0.0, (sum, item) => sum + item.totalPrice);
-    if (subtotal == 0) subtotal = computedSubtotal;
 
     return OcrResult(
       items: items,
@@ -169,47 +222,65 @@ class OcrService {
     for (final block in recognizedText.blocks) {
       for (final line in block.lines) {
         final text = line.text;
-        final lower = text.toLowerCase();
+        final lower = text.toLowerCase().trim();
+
+        if (lower.length < 2) continue;
+        if (_isSkipLine(lower)) continue;
+        if (_isTipSuggestion(lower)) continue;
 
         if (pastSubtotal) {
-          final taxMatch = RegExp(r'tax[:\s]*\$?([\d]+\.[\d]{2})', caseSensitive: false).firstMatch(text);
-          if (taxMatch != null) tax = double.tryParse(taxMatch.group(1)!) ?? tax;
+          final taxMatch = RegExp(r'tax[:\s]*[\$]?([\d]+[.,][\d]{2})', caseSensitive: false).firstMatch(text);
+          if (taxMatch != null) tax = double.tryParse(taxMatch.group(1)!.replaceAll(',', '.')) ?? tax;
           continue;
         }
 
-        if (lower.contains('subtotal') || lower.contains('sub total')) {
-          final match = RegExp(r'\$?([\d]+\.[\d]{2})').firstMatch(text);
-          if (match != null) subtotal = double.tryParse(match.group(1)!) ?? 0;
+        if (lower.contains('subtotal') || lower.contains('sub total') || lower.contains('sub-total')) {
+          final match = RegExp(r'[\$]?([\d]+[.,][\d]{2})').firstMatch(text);
+          if (match != null) subtotal = double.tryParse(match.group(1)!.replaceAll(',', '.')) ?? 0;
           pastSubtotal = true;
           continue;
         }
 
-        if (lower.contains('total') && !lower.contains('subtotal')) {
-          final match = RegExp(r'\$?([\d]+\.[\d]{2})').firstMatch(text);
-          if (match != null) total = double.tryParse(match.group(1)!) ?? 0;
+        if (RegExp(r'^\s*(?:sales\s+)?tax', caseSensitive: false).hasMatch(lower)) {
+          final match = RegExp(r'[\$]?([\d]+[.,][\d]{2})').firstMatch(text);
+          if (match != null) tax = double.tryParse(match.group(1)!.replaceAll(',', '.')) ?? tax;
+          continue;
+        }
+
+        if (RegExp(r'^\s*(?:grand\s*)?total\b', caseSensitive: false).hasMatch(lower) &&
+            !lower.contains('subtotal')) {
+          final match = RegExp(r'[\$]?([\d]+[.,][\d]{2})').firstMatch(text);
+          if (match != null) total = double.tryParse(match.group(1)!.replaceAll(',', '.')) ?? 0;
           pastSubtotal = true;
           continue;
         }
 
-        if (lower.contains('gratuity') || lower.contains('tip') ||
-            lower.contains('suggested')) continue;
-
-        final priceMatches = RegExp(r'\$?([\d]+\.[\d]{2})(?!%)').allMatches(text).toList();
+        final priceMatches = RegExp(r'[\$]?([\d]+[.,][\d]{2})(?!\s*%)').allMatches(text).toList();
         if (priceMatches.isEmpty) continue;
 
         final priceMatch = priceMatches.last;
-        final price = double.tryParse(priceMatch.group(1)!) ?? 0;
+        final price = double.tryParse(priceMatch.group(1)!.replaceAll(',', '.')) ?? 0;
         String itemName = text.substring(0, priceMatch.start).trim();
 
+        itemName = itemName.replaceAll(RegExp(r'[\$]?\d+[.,]\d{2}'), '').trim();
+
         int qty = 1;
-        final qtyMatch = RegExp(r'^(\d+)\s+').firstMatch(itemName);
+        final qtyMatch = RegExp(r'^(\d+)\s*[xX]?\s+').firstMatch(itemName);
         if (qtyMatch != null) {
-          qty = int.tryParse(qtyMatch.group(1)!) ?? 1;
-          itemName = itemName.substring(qtyMatch.end).trim();
+          final parsedQty = int.tryParse(qtyMatch.group(1)!) ?? 1;
+          if (parsedQty > 0 && parsedQty < 100) {
+            qty = parsedQty;
+            itemName = itemName.substring(qtyMatch.end).trim();
+          }
         }
 
-        itemName = itemName.replaceAll(RegExp(r'[\$\#\*]+'), '').trim();
-        if (itemName.isEmpty) continue;
+        itemName = itemName.replaceAll(RegExp(r'[\$\#\*\@]+'), '').trim();
+        itemName = itemName.replaceAll(RegExp(r'\s+'), ' ').trim();
+        itemName = itemName.replaceAll(RegExp(r'[\-\.:\s]+$'), '').trim();
+
+        if (itemName.isEmpty || itemName.length < 2) continue;
+        if (RegExp(r'^[\d\s\.\,\-]+$').hasMatch(itemName)) continue;
+        if (text.contains(RegExp(r'\d+\.?\d*\s*%'))) continue;
 
         items.add(ReceiptItem(name: itemName, price: price, quantity: qty));
       }
@@ -229,18 +300,18 @@ class OcrService {
   }
 }
 
-class _TextElement {
+class _OcrLine {
   final String text;
-  final double left;
   final double top;
   final double bottom;
+  final double left;
   final double right;
 
-  _TextElement({
+  _OcrLine({
     required this.text,
-    required this.left,
     required this.top,
     required this.bottom,
+    required this.left,
     required this.right,
   });
 }

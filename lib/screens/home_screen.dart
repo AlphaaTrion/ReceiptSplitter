@@ -101,18 +101,13 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _ActionCard(
-                    icon: Icons.settings,
-                    title: 'Settings',
-                    onTap: () => Navigator.pushNamed(context, '/settings'),
-                  ),
-                ),
-                const Expanded(child: SizedBox()),
-              ],
+            _ActionCard(
+              icon: Icons.settings,
+              title: 'Settings',
+              onTap: () => Navigator.pushNamed(context, '/settings'),
             ),
+            // Extra padding at bottom to avoid nav bar overlap
+            const SizedBox(height: 32),
           ],
         ),
       ),
