@@ -22,78 +22,79 @@ class AssignItemsScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: receipt.items.length,
-        itemBuilder: (context, index) {
-          final item = receipt.items[index];
-          return Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(item.name,
-                            style: Theme.of(context).textTheme.titleMedium),
-                      ),
-                      Text('$cs${item.totalPrice.toStringAsFixed(2)}',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              )),
-                    ],
-                  ),
-                  if (item.quantity > 1)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text('Qty: ${item.quantity}',
-                          style: Theme.of(context).textTheme.bodySmall),
-                    ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: receipt.people.map((person) {
-                      final isAssigned = item.assignedPersons.contains(person);
-                      return FilterChip(
-                        avatar: PersonAvatar(name: person, size: 24, fontSize: 10),
-                        label: Text(person),
-                        selected: isAssigned,
-                        onSelected: (_) => receipt.togglePersonForItem(index, person),
-                      );
-                    }).toList(),
-                  ),
-                  if (item.assignedPersons.isNotEmpty && item.assignedPersons.length > 1)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        'Each pays: $cs${(item.totalPrice / item.assignedPersons.length).toStringAsFixed(2)}',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-      bottomNavigationBar: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            ...receipt.items.asMap().entries.map((entry) {
+              final index = entry.key;
+              final item = entry.value;
+              return Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(item.name,
+                                style: Theme.of(context).textTheme.titleMedium),
+                          ),
+                          Text('$cs${item.totalPrice.toStringAsFixed(2)}',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  )),
+                        ],
+                      ),
+                      if (item.quantity > 1)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text('Qty: ${item.quantity}',
+                              style: Theme.of(context).textTheme.bodySmall),
+                        ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: receipt.people.map((person) {
+                          final isAssigned = item.assignedPersons.contains(person);
+                          return FilterChip(
+                            avatar: PersonAvatar(name: person, size: 24, fontSize: 10),
+                            label: Text(person),
+                            selected: isAssigned,
+                            onSelected: (_) => receipt.togglePersonForItem(index, person),
+                          );
+                        }).toList(),
+                      ),
+                      if (item.assignedPersons.isNotEmpty && item.assignedPersons.length > 1)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            'Each pays: $cs${(item.totalPrice / item.assignedPersons.length).toStringAsFixed(2)}',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+
+            const SizedBox(height: 16),
+
             if (_hasUnassigned(receipt))
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
                   '${_unassignedCount(receipt)} item(s) not assigned',
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  textAlign: TextAlign.center,
                 ),
               ),
             FilledButton.icon(
@@ -101,6 +102,8 @@ class AssignItemsScreen extends StatelessWidget {
               icon: const Icon(Icons.arrow_forward),
               label: const Text('Continue to Tip'),
             ),
+
+            const SizedBox(height: 16),
           ],
         ),
       ),

@@ -15,58 +15,74 @@ class ReviewItemsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Review Items'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add),
-            onPressed: () => _showItemDialog(context, cs),
-            tooltip: 'Add Item',
-          ),
-        ],
       ),
       body: receipt.isProcessing
           ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                Expanded(
-                  child: receipt.items.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.receipt_long, size: 64,
-                                  color: Theme.of(context).colorScheme.outline),
-                              const SizedBox(height: 16),
-                              const Text('No items yet. Tap + to add items.'),
-                            ],
-                          ),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.all(16),
-                          itemCount: receipt.items.length,
-                          itemBuilder: (context, index) {
-                            final item = receipt.items[index];
-                            return _ItemCard(
-                              item: item,
-                              currencySymbol: cs,
-                              onEdit: () => _showItemDialog(context, cs, index: index, item: item),
-                              onDelete: () => receipt.removeItem(index),
-                            );
-                          },
+          : SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Items header
+                  Text('Items (${receipt.items.length})',
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+
+                  // Items list or empty state
+                  if (receipt.items.isEmpty)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          'No items detected. Tap + to add items manually.',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
                         ),
-                ),
-                _SummaryBar(receipt: receipt, currencySymbol: cs, context: context),
-              ],
+                      ),
+                    )
+                  else
+                    ...receipt.items.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final item = entry.value;
+                      return _ItemCard(
+                        item: item,
+                        currencySymbol: cs,
+                        onEdit: () => _showItemDialog(context, cs, index: index, item: item),
+                        onDelete: () => receipt.removeItem(index),
+                      );
+                    }),
+
+                  const SizedBox(height: 16),
+                  const Divider(),
+                  const SizedBox(height: 16),
+
+                  // Summary card (inline, matching Kotlin version)
+                  _SummaryCard(receipt: receipt, currencySymbol: cs, context: context),
+
+                  const SizedBox(height: 16),
+
+                  // Continue button (inline in scrollable content)
+                  FilledButton.icon(
+                    onPressed: receipt.items.isEmpty
+                        ? null
+                        : () => Navigator.pushNamed(context, '/select_profile'),
+                    icon: const Icon(Icons.arrow_forward),
+                    label: const Text('Continue to Assignment'),
+                  ),
+
+                  // Extra space so FAB doesn't overlap content
+                  const SizedBox(height: 80),
+                ],
+              ),
             ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(16),
-        child: FilledButton.icon(
-          onPressed: receipt.items.isEmpty
-              ? null
-              : () => Navigator.pushNamed(context, '/select_profile'),
-          icon: const Icon(Icons.arrow_forward),
-          label: const Text('Continue to Split'),
-        ),
-      ),
+      floatingActionButton: receipt.isProcessing
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _showItemDialog(context, cs),
+              icon: const Icon(Icons.add),
+              label: const Text('Add Item'),
+            ),
     );
   }
 
@@ -160,33 +176,34 @@ class _ItemCard extends StatelessWidget {
   }
 }
 
-class _SummaryBar extends StatelessWidget {
+class _SummaryCard extends StatelessWidget {
   final ReceiptProvider receipt;
   final String currencySymbol;
   final BuildContext context;
 
-  const _SummaryBar({required this.receipt, required this.currencySymbol, required this.context});
+  const _SummaryCard({required this.receipt, required this.currencySymbol, required this.context});
 
   @override
   Widget build(BuildContext outerContext) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(outerContext).colorScheme.surfaceContainerHighest,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      child: Column(
-        children: [
-          _row('Subtotal', '$currencySymbol${receipt.subtotal.toStringAsFixed(2)}', outerContext),
-          const SizedBox(height: 4),
-          InkWell(
-            onTap: () => _editTax(outerContext),
-            child: _row('Tax', '$currencySymbol${receipt.tax.toStringAsFixed(2)}', outerContext,
-                trailing: const Icon(Icons.edit, size: 16)),
-          ),
-          const Divider(),
-          _row('Total', '$currencySymbol${receipt.total.toStringAsFixed(2)}', outerContext, bold: true),
-        ],
+    return Card(
+      color: Theme.of(outerContext).colorScheme.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            _row('Subtotal', '$currencySymbol${receipt.subtotal.toStringAsFixed(2)}', outerContext),
+            const SizedBox(height: 8),
+            InkWell(
+              onTap: () => _editTax(outerContext),
+              child: _row('Tax', '$currencySymbol${receipt.tax.toStringAsFixed(2)}', outerContext,
+                  trailing: const Icon(Icons.edit, size: 16)),
+            ),
+            const SizedBox(height: 8),
+            const Divider(),
+            const SizedBox(height: 8),
+            _row('Total', '$currencySymbol${receipt.total.toStringAsFixed(2)}', outerContext, bold: true),
+          ],
+        ),
       ),
     );
   }

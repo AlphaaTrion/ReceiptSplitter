@@ -255,16 +255,17 @@ class _TipCalculatorScreenState extends State<TipCalculatorScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
+
+            // Continue button (inline in scrollable content)
+            FilledButton.icon(
+              onPressed: () => Navigator.pushNamed(context, '/summary'),
+              icon: const Icon(Icons.arrow_forward),
+              label: const Text('View Summary'),
+            ),
+
+            const SizedBox(height: 16),
           ],
-        ),
-      ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(16),
-        child: FilledButton.icon(
-          onPressed: () => Navigator.pushNamed(context, '/summary'),
-          icon: const Icon(Icons.arrow_forward),
-          label: const Text('View Summary'),
         ),
       ),
     );

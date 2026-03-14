@@ -190,15 +190,18 @@ class _SelectProfileScreenState extends State<SelectProfileScreen> {
                   ),
                 )),
             ],
+
+            const SizedBox(height: 24),
+
+            // Continue button (inline in scrollable content)
+            FilledButton.icon(
+              onPressed: _continue,
+              icon: const Icon(Icons.arrow_forward),
+              label: const Text('Continue'),
+            ),
+
+            const SizedBox(height: 16),
           ],
-        ),
-      ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(16),
-        child: FilledButton.icon(
-          onPressed: _continue,
-          icon: const Icon(Icons.arrow_forward),
-          label: const Text('Continue'),
         ),
       ),
     );
