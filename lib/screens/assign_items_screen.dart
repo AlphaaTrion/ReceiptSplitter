@@ -11,6 +11,7 @@ class AssignItemsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final receipt = context.watch<ReceiptProvider>();
     final cs = context.watch<SettingsProvider>().currencySymbol;
+    final payer = receipt.payer;
 
     return Scaffold(
       appBar: AppBar(
@@ -28,6 +29,39 @@ class AssignItemsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Who Paid section
+            Card(
+              color: Theme.of(context).colorScheme.secondaryContainer,
+              margin: const EdgeInsets.only(bottom: 16),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Who Paid?',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: receipt.people.map((person) {
+                        final isSelected = payer == person;
+                        return ChoiceChip(
+                          avatar: PersonAvatar(name: person, size: 24, fontSize: 10),
+                          label: Text(person),
+                          selected: isSelected,
+                          onSelected: (_) => receipt.setPayer(person),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
             ...receipt.items.asMap().entries.map((entry) {
               final index = entry.key;
               final item = entry.value;

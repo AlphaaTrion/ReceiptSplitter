@@ -102,13 +102,24 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: _ActionCard(
-                icon: Icons.settings,
-                title: 'Settings',
-                onTap: () => Navigator.pushNamed(context, '/settings'),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: _ActionCard(
+                    icon: Icons.group_work,
+                    title: 'Group Splits',
+                    onTap: () => Navigator.pushNamed(context, '/group_splits'),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: _ActionCard(
+                    icon: Icons.settings,
+                    title: 'Settings',
+                    onTap: () => Navigator.pushNamed(context, '/settings'),
+                  ),
+                ),
+              ],
             ),
               const SizedBox(height: 16),
             ],

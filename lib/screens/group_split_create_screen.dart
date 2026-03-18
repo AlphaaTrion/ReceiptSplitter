@@ -1,0 +1,187 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/group_split_provider.dart';
+import '../providers/profile_provider.dart';
+import '../models/group_split.dart';
+import '../models/profile.dart';
+
+class GroupSplitCreateScreen extends StatefulWidget {
+  const GroupSplitCreateScreen({super.key});
+
+  @override
+  State<GroupSplitCreateScreen> createState() => _GroupSplitCreateScreenState();
+}
+
+class _GroupSplitCreateScreenState extends State<GroupSplitCreateScreen> {
+  final _nameController = TextEditingController();
+  Profile? _selectedProfile;
+  bool _isEditing = false;
+  GroupSplit? _editingGroupSplit;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is GroupSplit && !_isEditing) {
+      _isEditing = true;
+      _editingGroupSplit = args;
+      _nameController.text = args.name;
+      final profiles = context.read<ProfileProvider>().profiles;
+      _selectedProfile = profiles.where((p) => p.id == args.profileId).firstOrNull;
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profiles = context.watch<ProfileProvider>().sortedProfiles;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_isEditing ? 'Edit Group Split' : 'New Group Split'),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Group Split Name',
+                  hintText: 'e.g., "Spring Break Trip"',
+                  border: OutlineInputBorder(),
+                ),
+                textCapitalization: TextCapitalization.words,
+              ),
+              const SizedBox(height: 24),
+              Text('Select Profile',
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              if (profiles.isEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        const Text('No profiles yet. Create a profile first.'),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              Navigator.pushNamed(context, '/profiles'),
+                          icon: const Icon(Icons.group_add),
+                          label: const Text('Manage Profiles'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                ...profiles.map((profile) {
+                  final isSelected = _selectedProfile?.id == profile.id;
+                  return Card(
+                    color: isSelected
+                        ? Theme.of(context).colorScheme.primaryContainer
+                        : null,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => setState(() => _selectedProfile = profile),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          children: [
+                            Radio<int>(
+                              value: profile.id!,
+                              groupValue: _selectedProfile?.id,
+                              onChanged: (val) =>
+                                  setState(() => _selectedProfile = profile),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(profile.name,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleMedium
+                                              ?.copyWith(
+                                                  fontWeight: FontWeight.bold)),
+                                      if (profile.isFavorite) ...[
+                                        const SizedBox(width: 4),
+                                        Icon(Icons.star,
+                                            size: 16,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .primary),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    profile.members.join(', '),
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: _canSave() ? _save : null,
+                icon: Icon(_isEditing ? Icons.save : Icons.check),
+                label: Text(_isEditing ? 'Save Changes' : 'Create Group Split'),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool _canSave() {
+    return _nameController.text.trim().isNotEmpty && _selectedProfile != null;
+  }
+
+  void _save() async {
+    final name = _nameController.text.trim();
+    final provider = context.read<GroupSplitProvider>();
+
+    if (_isEditing && _editingGroupSplit != null) {
+      final updated = _editingGroupSplit!.copyWith(
+        name: name,
+        profileId: _selectedProfile!.id!,
+      );
+      await provider.updateGroupSplit(updated);
+      if (!mounted) return;
+      Navigator.pop(context);
+    } else {
+      final gs = GroupSplit(
+        name: name,
+        profileId: _selectedProfile!.id!,
+      );
+      final id = await provider.addGroupSplit(gs);
+      if (!mounted) return;
+      Navigator.pop(context);
+      Navigator.pushNamed(context, '/group_split_detail', arguments: id);
+    }
+  }
+}

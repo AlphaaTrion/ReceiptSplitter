@@ -15,6 +15,7 @@ class ReceiptProvider extends ChangeNotifier {
   bool _useCustomTip = false;
   List<String> _people = [];
   String _groupName = '';
+  String? _payer;
   bool _isProcessing = false;
   String? _errorMessage;
   String? _receiptImagePath;
@@ -30,6 +31,7 @@ class ReceiptProvider extends ChangeNotifier {
   double get grandTotal => total + tipAmount;
   List<String> get people => _people;
   String get groupName => _groupName;
+  String? get payer => _payer;
   bool get isProcessing => _isProcessing;
   String? get errorMessage => _errorMessage;
   String? get receiptImagePath => _receiptImagePath;
@@ -122,6 +124,11 @@ class ReceiptProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setPayer(String? payer) {
+    _payer = payer;
+    notifyListeners();
+  }
+
   void togglePersonForItem(int itemIndex, String person) {
     if (itemIndex < 0 || itemIndex >= _items.length) return;
     final item = _items[itemIndex];
@@ -173,6 +180,7 @@ class ReceiptProvider extends ChangeNotifier {
     _useCustomTip = false;
     _people = [];
     _groupName = '';
+    _payer = null;
     _isProcessing = false;
     _errorMessage = null;
     _receiptImagePath = null;

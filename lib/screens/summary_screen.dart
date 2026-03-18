@@ -4,10 +4,13 @@ import 'package:share_plus/share_plus.dart';
 import '../providers/receipt_provider.dart';
 import '../providers/history_provider.dart';
 import '../providers/profile_provider.dart';
+import '../providers/group_split_provider.dart';
 import '../providers/settings_provider.dart';
 import '../models/split_history.dart';
 import '../models/profile.dart';
 import '../models/receipt_item.dart';
+import '../models/group_split.dart';
+import '../models/group_split_transaction.dart';
 import '../widgets/person_avatar.dart';
 
 class SummaryScreen extends StatefulWidget {
@@ -20,6 +23,7 @@ class SummaryScreen extends StatefulWidget {
 class _SummaryScreenState extends State<SummaryScreen> {
   bool _saved = false;
   bool _profileSaved = false;
+  bool _addedToGroupSplit = false;
 
   void _saveToHistory() {
     final receipt = context.read<ReceiptProvider>();
@@ -84,6 +88,135 @@ class _SummaryScreenState extends State<SummaryScreen> {
         );
       },
     );
+  }
+
+  void _showAddToGroupSplit() {
+    final receipt = context.read<ReceiptProvider>();
+    final groupSplitProvider = context.read<GroupSplitProvider>();
+
+    groupSplitProvider.loadGroupSplits().then((_) {
+      if (!mounted) return;
+      final groupSplits = groupSplitProvider.groupSplits;
+
+      if (groupSplits.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No group splits yet. Create one from the Group Splits page first.'),
+          ),
+        );
+        return;
+      }
+
+      showModalBottomSheet(
+        context: context,
+        builder: (ctx) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text('Add to Group Split',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleLarge
+                        ?.copyWith(fontWeight: FontWeight.bold)),
+              ),
+              ...groupSplits.map((gs) {
+                final profile = context
+                    .read<ProfileProvider>()
+                    .profiles
+                    .where((p) => p.id == gs.profileId)
+                    .firstOrNull;
+                return ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor:
+                        Theme.of(context).colorScheme.primaryContainer,
+                    child: Icon(Icons.group_work,
+                        color: Theme.of(context).colorScheme.primary),
+                  ),
+                  title: Text(gs.name),
+                  subtitle: Text(profile?.name ?? 'Unknown profile'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _addToGroupSplit(gs);
+                  },
+                );
+              }),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      );
+    });
+  }
+
+  void _addToGroupSplit(GroupSplit groupSplit) async {
+    final receipt = context.read<ReceiptProvider>();
+    final splitResults = receipt.calculateSplit();
+    final payer = receipt.payer ?? receipt.people.first;
+
+    // First save to history to get the source ID
+    final personTotals = <String, double>{};
+    for (final entry in splitResults.entries) {
+      personTotals[entry.key] = entry.value.total;
+    }
+
+    final history = SplitHistory(
+      groupName: receipt.groupName,
+      members: receipt.people,
+      subtotal: receipt.subtotal,
+      tax: receipt.tax,
+      tipAmount: receipt.tipAmount,
+      tipPercentage: receipt.tipPercentage,
+      total: receipt.grandTotal,
+      personTotals: personTotals,
+      timestamp: DateTime.now().millisecondsSinceEpoch,
+      receiptImagePath: receipt.receiptImagePath,
+      itemsJson: ReceiptItem.encodeList(receipt.items),
+    );
+
+    final historyId = await context.read<HistoryProvider>().addHistory(history);
+    setState(() => _saved = true);
+
+    // Create shares from the split results
+    final shares = <GroupSplitTransactionShare>[];
+    for (final entry in splitResults.entries) {
+      shares.add(GroupSplitTransactionShare(
+        transactionId: 0,
+        personName: entry.key,
+        owedAmount: entry.value.total,
+        paidAmount: entry.key == payer ? receipt.grandTotal : 0,
+      ));
+    }
+
+    final transaction = GroupSplitTransaction(
+      groupSplitId: groupSplit.id!,
+      description: receipt.groupName.isNotEmpty
+          ? receipt.groupName
+          : 'Receipt Split',
+      totalAmount: receipt.grandTotal,
+      payerPersonName: payer,
+      sourceType: TransactionSourceType.receipt,
+      sourceId: historyId,
+      shares: shares,
+    );
+
+    await context.read<GroupSplitProvider>().addTransaction(transaction);
+
+    if (!mounted) return;
+    setState(() => _addedToGroupSplit = true);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Added to "${groupSplit.name}"!')),
+    );
+
+    // Navigate to the group split detail
+    receipt.reset();
+    Navigator.popUntil(context, (route) => route.isFirst);
+    Navigator.pushNamed(context, '/group_splits');
+    Navigator.pushNamed(context, '/group_split_detail',
+        arguments: groupSplit.id);
   }
 
   void _shareSummary() {
@@ -187,6 +320,13 @@ class _SummaryScreenState extends State<SummaryScreen> {
               );
             }),
             const SizedBox(height: 24),
+            if (!_addedToGroupSplit)
+              OutlinedButton.icon(
+                onPressed: _showAddToGroupSplit,
+                icon: const Icon(Icons.group_work),
+                label: const Text('Add to Group Split'),
+              ),
+            const SizedBox(height: 8),
             if (!_profileSaved)
               OutlinedButton.icon(
                 onPressed: _saveAsProfile,

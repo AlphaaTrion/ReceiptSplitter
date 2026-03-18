@@ -14,7 +14,7 @@ class HistoryProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addHistory(SplitHistory entry) async {
+  Future<int> addHistory(SplitHistory entry) async {
     final id = await _db.insertHistory(entry);
     _history.insert(0, SplitHistory(
       id: id,
@@ -31,6 +31,7 @@ class HistoryProvider extends ChangeNotifier {
       itemsJson: entry.itemsJson,
     ));
     notifyListeners();
+    return id;
   }
 
   Future<void> updateHistory(SplitHistory entry) async {
