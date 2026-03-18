@@ -6,5 +6,8 @@
 -keep class com.google.mlkit.** { *; }
 -dontwarn com.google.mlkit.**
 
+# Google Play Core (referenced by Flutter engine but not used)
+-dontwarn com.google.android.play.core.**
+
 # Keep annotations
 -keepattributes *Annotation*
