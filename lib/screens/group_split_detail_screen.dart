@@ -461,7 +461,7 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(receiptProvider.errorMessage!)),
       );
-    } else if (receiptProvider.items.isEmpty && receiptProvider.tax == 0) {
+    } else if (receiptProvider.items.isEmpty && receiptProvider.tax == 0 && receiptProvider.receiptImagePath != null) {
       // Unrecognized - show error dialog
       showDialog(
         context: context,

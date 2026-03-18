@@ -144,7 +144,7 @@ class HomeScreen extends StatelessWidget {
       );
     } else if (receiptProvider.items.isNotEmpty || receiptProvider.tax > 0) {
       Navigator.pushNamed(context, '/review_items');
-    } else if (!receiptProvider.isProcessing) {
+    } else if (!receiptProvider.isProcessing && receiptProvider.receiptImagePath != null) {
       // Image was selected but nothing was recognized
       showDialog(
         context: context,
