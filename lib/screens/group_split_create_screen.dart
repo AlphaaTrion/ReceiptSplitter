@@ -19,6 +19,12 @@ class _GroupSplitCreateScreenState extends State<GroupSplitCreateScreen> {
   GroupSplit? _editingGroupSplit;
 
   @override
+  void initState() {
+    super.initState();
+    _nameController.addListener(() => setState(() {}));
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final args = ModalRoute.of(context)?.settings.arguments;
