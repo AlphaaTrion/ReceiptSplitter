@@ -11,6 +11,7 @@ import '../models/group_split.dart';
 import '../models/group_split_transaction.dart';
 import '../models/split_history.dart';
 import '../services/group_split_service.dart';
+import '../services/group_split_share_service.dart';
 import '../widgets/person_avatar.dart';
 
 class GroupSplitDetailScreen extends StatefulWidget {
@@ -61,6 +62,11 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
       appBar: AppBar(
         title: Text(groupSplit.name),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.share),
+            onPressed: () => _showShareExportOptions(context, groupSplit, transactions, members, profile?.name ?? 'Unknown', cs),
+            tooltip: 'Share / Export',
+          ),
           IconButton(
             icon: const Icon(Icons.edit),
             onPressed: () {
@@ -646,6 +652,69 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Added "${entry.groupName}" to ${groupSplit.name}!')),
+    );
+  }
+
+  void _showShareExportOptions(
+    BuildContext context,
+    GroupSplit groupSplit,
+    List<GroupSplitTransaction> transactions,
+    List<String> members,
+    String profileName,
+    String currencySymbol,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf),
+              title: const Text('Share as PDF'),
+              subtitle: const Text('Send a formatted summary with balances'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                try {
+                  await GroupSplitShareService.sharePdf(
+                    groupSplit: groupSplit,
+                    transactions: transactions,
+                    members: members,
+                    profileName: profileName,
+                    currencySymbol: currencySymbol,
+                  );
+                } catch (e) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error sharing PDF: $e')),
+                  );
+                }
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.upload_file),
+              title: const Text('Export Group Split'),
+              subtitle: const Text('Export data for another user to import'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                try {
+                  await GroupSplitShareService.exportGroupSplit(
+                    groupSplit: groupSplit,
+                    transactions: transactions,
+                    members: members,
+                    profileName: profileName,
+                  );
+                } catch (e) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error exporting: $e')),
+                  );
+                }
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

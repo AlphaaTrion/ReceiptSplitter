@@ -59,13 +59,16 @@ class SettingsScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.info_outline),
                   title: const Text('About'),
-                  subtitle: const Text('Bill Split v1.0.0'),
+                  subtitle: const Text('Bill Split v1.2.0'),
                 ),
                 const Divider(height: 1),
                 const ListTile(
                   leading: Icon(Icons.receipt_long),
                   title: Text('Split receipts easily'),
-                  subtitle: Text('Take a photo, assign items, and split the bill with friends.'),
+                  subtitle: Text(
+                    'Snap a receipt, assign items, split the bill. '
+                    'Manage profiles, track group splits with running tabs, '
+                    'and settle up with friends — all offline.'),
                 ),
               ],
               ),

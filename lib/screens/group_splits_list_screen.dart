@@ -1,9 +1,14 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:file_picker/file_picker.dart';
 import '../providers/group_split_provider.dart';
 import '../providers/profile_provider.dart';
 import '../models/group_split.dart';
+import '../models/group_split_transaction.dart';
+import '../models/profile.dart';
+import '../services/group_split_share_service.dart';
 
 class GroupSplitsListScreen extends StatefulWidget {
   const GroupSplitsListScreen({super.key});
@@ -28,6 +33,13 @@ class _GroupSplitsListScreenState extends State<GroupSplitsListScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Group Splits'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.file_download),
+            onPressed: () => _importGroupSplit(context),
+            tooltip: 'Import Group Split',
+          ),
+        ],
       ),
       body: SafeArea(
         child: groupSplits.isEmpty
@@ -165,5 +177,115 @@ class _GroupSplitsListScreenState extends State<GroupSplitsListScreen> {
         ],
       ),
     );
+  }
+
+  void _importGroupSplit(BuildContext context) async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.any,
+      );
+      if (result == null || result.files.isEmpty) return;
+
+      final filePath = result.files.single.path;
+      if (filePath == null) return;
+
+      final file = File(filePath);
+      final jsonStr = await file.readAsString();
+
+      final data = GroupSplitShareService.parseImportFile(jsonStr);
+      if (data == null) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Invalid import file. Please select a valid .billsplit file.')),
+        );
+        return;
+      }
+
+      if (!context.mounted) return;
+
+      final gsData = data['groupSplit'] as Map<String, dynamic>;
+      final txnList = data['transactions'] as List<dynamic>;
+      final importName = gsData['name'] as String;
+      final importMembers = (gsData['members'] as List<dynamic>).map((e) => e as String).toList();
+      final importProfileName = gsData['profileName'] as String;
+
+      // Deduplicate name
+      final groupSplitProvider = context.read<GroupSplitProvider>();
+      final existingNames = groupSplitProvider.groupSplits.map((gs) => gs.name).toList();
+      final dedupedName = GroupSplitShareService.getDeduplicatedName(importName, existingNames);
+
+      // Find or create profile
+      final profileProvider = context.read<ProfileProvider>();
+      var matchingProfile = profileProvider.profiles.where((p) =>
+          p.name == importProfileName &&
+          p.members.length == importMembers.length &&
+          p.members.every((m) => importMembers.contains(m))
+      ).firstOrNull;
+
+      if (matchingProfile == null) {
+        // Create a new profile for the import
+        await profileProvider.addProfile(
+          Profile(name: importProfileName, members: importMembers),
+        );
+        matchingProfile = profileProvider.profiles.where((p) =>
+            p.name == importProfileName
+        ).firstOrNull;
+      }
+
+      if (matchingProfile == null) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Error creating profile for import.')),
+        );
+        return;
+      }
+
+      // Create the group split
+      final newGs = GroupSplit(
+        name: dedupedName,
+        profileId: matchingProfile.id!,
+      );
+      final gsId = await groupSplitProvider.addGroupSplit(newGs);
+
+      // Add transactions
+      for (final txnData in txnList) {
+        final txnMap = txnData as Map<String, dynamic>;
+        final sharesList = (txnMap['shares'] as List<dynamic>).map((s) {
+          final shareMap = s as Map<String, dynamic>;
+          return GroupSplitTransactionShare(
+            transactionId: 0,
+            personName: shareMap['personName'] as String,
+            owedAmount: (shareMap['owedAmount'] as num).toDouble(),
+            paidAmount: (shareMap['paidAmount'] as num).toDouble(),
+          );
+        }).toList();
+
+        final txn = GroupSplitTransaction(
+          groupSplitId: gsId,
+          description: txnMap['description'] as String,
+          totalAmount: (txnMap['totalAmount'] as num).toDouble(),
+          payerPersonName: txnMap['payerPersonName'] as String,
+          createdAt: txnMap['createdAt'] as int?,
+          sourceType: (txnMap['sourceType'] as String) == 'RECEIPT'
+              ? TransactionSourceType.receipt
+              : TransactionSourceType.manual,
+          shares: sharesList,
+        );
+        await groupSplitProvider.addTransaction(txn);
+      }
+
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Imported "$dedupedName" with ${txnList.length} transactions!')),
+      );
+
+      // Navigate to the imported group split
+      Navigator.pushNamed(context, '/group_split_detail', arguments: gsId);
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error importing: $e')),
+      );
+    }
   }
 }
