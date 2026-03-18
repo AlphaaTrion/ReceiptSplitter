@@ -63,6 +63,61 @@ class _SelectProfileScreenState extends State<SelectProfileScreen> {
     Navigator.pushNamed(context, '/assign_items');
   }
 
+  void _showCreateProfileDialog() {
+    final nameCtrl = TextEditingController();
+    final membersCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('New Profile'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Group Name',
+                hintText: 'e.g., Friday Crew',
+              ),
+              textCapitalization: TextCapitalization.words,
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: membersCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Members (comma separated)',
+                hintText: 'e.g., Alice, Bob, Charlie',
+              ),
+              textCapitalization: TextCapitalization.words,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              final name = nameCtrl.text.trim();
+              final members = membersCtrl.text
+                  .split(',')
+                  .map((e) => e.trim())
+                  .where((e) => e.isNotEmpty)
+                  .toList();
+              if (name.isEmpty || members.isEmpty) return;
+              context.read<ProfileProvider>().addProfile(
+                Profile(name: name, members: members),
+              );
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Profile "$name" created!')),
+              );
+            },
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _saveAsProfile() {
     final name = _groupNameCtrl.text.trim();
     if (name.isEmpty || _quickMembers.length < 2) return;
@@ -168,13 +223,31 @@ class _SelectProfileScreenState extends State<SelectProfileScreen> {
               ],
             ] else ...[
               if (profiles.isEmpty)
-                const Center(
+                Center(
                   child: Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Text('No saved profiles. Go to Manage Profiles to create one.'),
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      children: [
+                        const Text('No saved profiles yet.'),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: () => _showCreateProfileDialog(),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Create New Profile'),
+                        ),
+                      ],
+                    ),
                   ),
                 )
-              else
+              else ...[
+                OutlinedButton.icon(
+                  onPressed: () => _showCreateProfileDialog(),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Create New Profile'),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (profiles.isNotEmpty)
                 ...profiles.map((profile) => Card(
                   margin: const EdgeInsets.only(bottom: 8),
                   color: _selectedProfile?.id == profile.id

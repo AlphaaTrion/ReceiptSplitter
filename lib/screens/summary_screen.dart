@@ -345,9 +345,9 @@ class _SummaryScreenState extends State<SummaryScreen> {
                       receipt.reset();
                       Navigator.popUntil(context, (route) => route.isFirst);
                     },
-              icon: Icon(_saved ? Icons.home : Icons.check),
-                label: Text(_saved ? 'Back to Home' : 'Save & New Split'),
-              ),
+              icon: Icon(_saved ? Icons.home : Icons.save),
+              label: Text(_saved ? 'Back to Home' : 'Save'),
+            ),
 
               const SizedBox(height: 16),
             ],

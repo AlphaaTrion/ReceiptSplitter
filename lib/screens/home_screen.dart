@@ -140,6 +140,46 @@ class HomeScreen extends StatelessWidget {
       );
     } else if (receiptProvider.items.isNotEmpty || receiptProvider.tax > 0) {
       Navigator.pushNamed(context, '/review_items');
+    } else if (!receiptProvider.isProcessing) {
+      // Image was selected but nothing was recognized
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Receipt Not Recognized'),
+          content: const Text(
+            'We could not extract any items from this photo. '  
+            'Please try a clearer photo or use manual entry.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _processImage(context, ImageSource.camera);
+              },
+              child: const Text('Take Another Photo'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _processImage(context, ImageSource.gallery);
+              },
+              child: const Text('Upload Photo'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                receiptProvider.reset();
+                Navigator.pushNamed(context, '/review_items');
+              },
+              child: const Text('Manual Entry'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+          ],
+        ),
+      );
     }
   }
 }

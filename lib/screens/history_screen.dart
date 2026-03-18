@@ -3,8 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../providers/history_provider.dart';
+import '../providers/profile_provider.dart';
+import '../providers/group_split_provider.dart';
 import '../providers/settings_provider.dart';
 import '../models/split_history.dart';
+import '../models/group_split.dart';
+import '../models/group_split_transaction.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -25,6 +29,88 @@ class _HistoryScreenState extends State<HistoryScreen> {
     '6M': Duration(days: 180),
     'Year': Duration(days: 365),
   };
+
+  void _showAddToGroupSplit(BuildContext context, SplitHistory entry) {
+    final groupSplitProvider = context.read<GroupSplitProvider>();
+    groupSplitProvider.loadGroupSplits().then((_) {
+      if (!context.mounted) return;
+      final groupSplits = groupSplitProvider.groupSplits;
+      if (groupSplits.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No group splits yet. Create one from the Group Splits page first.')),
+        );
+        return;
+      }
+      showModalBottomSheet(
+        context: context,
+        builder: (ctx) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text('Add to Group Split',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+              ),
+              ...groupSplits.map((gs) {
+                final profile = context.read<ProfileProvider>().profiles
+                    .where((p) => p.id == gs.profileId).firstOrNull;
+                return ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                    child: Icon(Icons.group_work, color: Theme.of(context).colorScheme.primary),
+                  ),
+                  title: Text(gs.name),
+                  subtitle: Text(profile?.name ?? 'Unknown profile'),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _addHistoryToGroupSplit(context, entry, gs);
+                  },
+                );
+              }),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      );
+    });
+  }
+
+  void _addHistoryToGroupSplit(BuildContext context, SplitHistory entry, GroupSplit groupSplit) async {
+    final groupSplitProvider = context.read<GroupSplitProvider>();
+    final profile = context.read<ProfileProvider>().profiles
+        .where((p) => p.id == groupSplit.profileId).firstOrNull;
+    final members = profile?.members ?? entry.members;
+    final payer = members.isNotEmpty ? members.first : entry.members.first;
+
+    final shares = <GroupSplitTransactionShare>[];
+    for (final m in members) {
+      final owed = entry.personTotals[m] ?? 0;
+      shares.add(GroupSplitTransactionShare(
+        transactionId: 0,
+        personName: m,
+        owedAmount: owed,
+        paidAmount: m == payer ? entry.total : 0,
+      ));
+    }
+
+    final transaction = GroupSplitTransaction(
+      groupSplitId: groupSplit.id!,
+      description: entry.groupName,
+      totalAmount: entry.total,
+      payerPersonName: payer,
+      sourceType: TransactionSourceType.receipt,
+      sourceId: entry.id,
+      shares: shares,
+    );
+
+    await groupSplitProvider.addTransaction(transaction);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Added to "${groupSplit.name}"!')),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -112,6 +198,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         onDelete: () {
                           historyProvider.deleteHistory(entry.id!);
                         },
+                        onAddToGroupSplit: () => _showAddToGroupSplit(context, entry),
                       );
                     },
                   ),
@@ -128,12 +215,14 @@ class _HistoryCard extends StatelessWidget {
   final String currencySymbol;
   final VoidCallback onTap;
   final VoidCallback onDelete;
+  final VoidCallback onAddToGroupSplit;
 
   const _HistoryCard({
     required this.entry,
     required this.currencySymbol,
     required this.onTap,
     required this.onDelete,
+    required this.onAddToGroupSplit,
   });
 
   @override
@@ -192,9 +281,19 @@ class _HistoryCard extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           )),
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline, size: 20),
-                    onPressed: onDelete,
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.group_work_outlined, size: 20),
+                        onPressed: onAddToGroupSplit,
+                        tooltip: 'Add to Group Split',
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, size: 20),
+                        onPressed: onDelete,
+                      ),
+                    ],
                   ),
                 ],
               ),
