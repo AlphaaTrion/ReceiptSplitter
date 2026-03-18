@@ -15,7 +15,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 
   static const _pages = <_OnboardingPage>[
     _OnboardingPage(
-      icon: Icons.receipt_long,
+      icon: null,
+      useLogo: true,
       title: 'Welcome to Bill Split',
       description:
           'The easiest way to split receipts with friends. '
@@ -116,11 +117,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
-                          page.icon,
-                          size: 100,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
+                        if (page.useLogo)
+                          Image.asset('assets/app_logo.png', height: 120)
+                        else
+                          Icon(
+                            page.icon,
+                            size: 100,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                         const SizedBox(height: 32),
                         Text(
                           page.title,
@@ -185,12 +189,14 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 }
 
 class _OnboardingPage {
-  final IconData icon;
+  final IconData? icon;
+  final bool useLogo;
   final String title;
   final String description;
 
   const _OnboardingPage({
-    required this.icon,
+    this.icon,
+    this.useLogo = false,
     required this.title,
     required this.description,
   });
