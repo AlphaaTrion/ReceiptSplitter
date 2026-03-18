@@ -22,6 +22,7 @@ import 'screens/group_splits_list_screen.dart';
 import 'screens/group_split_create_screen.dart';
 import 'screens/group_split_detail_screen.dart';
 import 'screens/group_split_add_transaction_screen.dart';
+import 'screens/welcome_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -57,8 +58,15 @@ class BillSplitApp extends StatelessWidget {
               useMaterial3: true,
               brightness: Brightness.dark,
             ),
-            home: const HomeScreen(),
+            home: settings.settingsLoaded
+                ? (settings.hasSeenOnboarding
+                    ? const HomeScreen()
+                    : const WelcomeScreen())
+                : const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  ),
             routes: {
+              '/home': (_) => const HomeScreen(),
               '/review_items': (_) => const ReviewItemsScreen(),
               '/profiles': (_) => const ProfileScreen(),
               '/select_profile': (_) => const SelectProfileScreen(),
@@ -68,6 +76,7 @@ class BillSplitApp extends StatelessWidget {
               '/history': (_) => const HistoryScreen(),
               '/history_detail': (_) => const HistoryDetailScreen(),
               '/person_totals': (_) => const PersonTotalsScreen(),
+              '/welcome': (_) => const WelcomeScreen(),
               '/settings': (_) => const SettingsScreen(),
               '/group_splits': (_) => const GroupSplitsListScreen(),
               '/group_split_create': (_) => const GroupSplitCreateScreen(),

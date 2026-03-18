@@ -6,11 +6,15 @@ class SettingsProvider extends ChangeNotifier {
   Currency _currency = Currency.USD;
   double _defaultTipPercentage = 18.0;
   bool _isDarkMode = false;
+  bool _hasSeenOnboarding = false;
+  bool _settingsLoaded = false;
 
   Currency get currency => _currency;
   String get currencySymbol => _currency.symbol;
   double get defaultTipPercentage => _defaultTipPercentage;
   bool get isDarkMode => _isDarkMode;
+  bool get hasSeenOnboarding => _hasSeenOnboarding;
+  bool get settingsLoaded => _settingsLoaded;
 
   Future<void> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
@@ -18,6 +22,8 @@ class SettingsProvider extends ChangeNotifier {
     _currency = Currency.fromCode(code);
     _defaultTipPercentage = prefs.getDouble('default_tip_percentage') ?? 18.0;
     _isDarkMode = prefs.getBool('dark_mode') ?? false;
+    _hasSeenOnboarding = prefs.getBool('has_seen_onboarding') ?? false;
+    _settingsLoaded = true;
     notifyListeners();
   }
 
@@ -43,4 +49,11 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   void toggleDarkMode() => setDarkMode(!_isDarkMode);
+
+  Future<void> completeOnboarding() async {
+    _hasSeenOnboarding = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('has_seen_onboarding', true);
+    notifyListeners();
+  }
 }
