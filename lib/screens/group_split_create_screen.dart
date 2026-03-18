@@ -37,6 +37,62 @@ class _GroupSplitCreateScreenState extends State<GroupSplitCreateScreen> {
     super.dispose();
   }
 
+  void _showCreateProfileDialog() {
+    final nameCtrl = TextEditingController();
+    final membersCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('New Profile'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Group Name',
+                hintText: 'e.g., Friday Crew',
+              ),
+              textCapitalization: TextCapitalization.words,
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: membersCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Members (comma separated)',
+                hintText: 'e.g., Alice, Bob, Charlie',
+              ),
+              textCapitalization: TextCapitalization.words,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              final name = nameCtrl.text.trim();
+              final members = membersCtrl.text
+                  .split(',')
+                  .map((e) => e.trim())
+                  .where((e) => e.isNotEmpty)
+                  .toList();
+              if (name.isEmpty || members.isEmpty) return;
+              final profileProvider = context.read<ProfileProvider>();
+              profileProvider.addProfile(
+                Profile(name: name, members: members),
+              );
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Profile "$name" created!')),
+              );
+            },
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final profiles = context.watch<ProfileProvider>().sortedProfiles;
@@ -64,22 +120,17 @@ class _GroupSplitCreateScreenState extends State<GroupSplitCreateScreen> {
               Text('Select Profile',
                   style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _showCreateProfileDialog,
+                icon: const Icon(Icons.add),
+                label: const Text('Create New Profile'),
+              ),
+              const SizedBox(height: 8),
               if (profiles.isEmpty)
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        const Text('No profiles yet. Create a profile first.'),
-                        const SizedBox(height: 8),
-                        OutlinedButton.icon(
-                          onPressed: () =>
-                              Navigator.pushNamed(context, '/profiles'),
-                          icon: const Icon(Icons.group_add),
-                          label: const Text('Manage Profiles'),
-                        ),
-                      ],
-                    ),
+                    child: const Text('No profiles yet. Create one above to get started.'),
                   ),
                 )
               else

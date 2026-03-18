@@ -241,11 +241,22 @@ class _SummaryScreenState extends State<SummaryScreen> {
     Share.share(buffer.toString());
   }
 
+  bool _isExistingProfile() {
+    final receipt = context.read<ReceiptProvider>();
+    final profiles = context.read<ProfileProvider>().profiles;
+    // Check if the current group name matches an existing profile name
+    return profiles.any((p) =>
+        p.name == receipt.groupName &&
+        p.members.length == receipt.people.length &&
+        p.members.every((m) => receipt.people.contains(m)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final receipt = context.watch<ReceiptProvider>();
     final cs = context.watch<SettingsProvider>().currencySymbol;
     final splitResults = receipt.calculateSplit();
+    final isExistingProfile = _isExistingProfile();
 
     return Scaffold(
       appBar: AppBar(
@@ -327,7 +338,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
                 label: const Text('Add to Group Split'),
               ),
             const SizedBox(height: 8),
-            if (!_profileSaved)
+            if (!_profileSaved && !isExistingProfile)
               OutlinedButton.icon(
                 onPressed: _saveAsProfile,
                 icon: const Icon(Icons.save),

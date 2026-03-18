@@ -38,6 +38,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                 textAlign: TextAlign.center),
             const SizedBox(height: 40),
+            // Row 1: Take Photo, Upload Photo
             Row(
               children: [
                 Expanded(
@@ -58,6 +59,7 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
+            // Row 2: Manage Profiles, Group Splits
             Row(
               children: [
                 Expanded(
@@ -70,22 +72,23 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(width: 16),
                 Expanded(
                   child: _ActionCard(
-                    icon: Icons.calculate,
-                    title: 'Tip Calculator',
-                    onTap: () => Navigator.pushNamed(context, '/tip_calculator',
-                        arguments: {'standalone': true}),
+                    icon: Icons.group_work,
+                    title: 'Group Splits',
+                    onTap: () => Navigator.pushNamed(context, '/group_splits'),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
+            // Row 3: Tip Calculator, Manual Entry
             Row(
               children: [
                 Expanded(
                   child: _ActionCard(
-                    icon: Icons.history,
-                    title: 'Split History',
-                    onTap: () => Navigator.pushNamed(context, '/history'),
+                    icon: Icons.calculate,
+                    title: 'Tip Calculator',
+                    onTap: () => Navigator.pushNamed(context, '/tip_calculator',
+                        arguments: {'standalone': true}),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -102,13 +105,14 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
+            // Row 4: Split History, Settings
             Row(
               children: [
                 Expanded(
                   child: _ActionCard(
-                    icon: Icons.group_work,
-                    title: 'Group Splits',
-                    onTap: () => Navigator.pushNamed(context, '/group_splits'),
+                    icon: Icons.history,
+                    title: 'Split History',
+                    onTap: () => Navigator.pushNamed(context, '/history'),
                   ),
                 ),
                 const SizedBox(width: 16),
