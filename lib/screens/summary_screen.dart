@@ -24,6 +24,8 @@ class _SummaryScreenState extends State<SummaryScreen> {
   bool _saved = false;
   bool _profileSaved = false;
   bool _addedToGroupSplit = false;
+  // Couples mode: maps a merged person to the list of people they include
+  final Map<String, List<String>> _mergedGroups = {};
 
   void _saveToHistory() {
     final receipt = context.read<ReceiptProvider>();
@@ -241,6 +243,132 @@ class _SummaryScreenState extends State<SummaryScreen> {
     Share.share(buffer.toString());
   }
 
+  Map<String, SplitResult> _applyMerges(Map<String, SplitResult> original) {
+    if (_mergedGroups.isEmpty) return original;
+
+    final result = <String, SplitResult>{};
+    final mergedPeople = <String>{};
+
+    // Collect all people that are part of a merge
+    for (final group in _mergedGroups.values) {
+      mergedPeople.addAll(group);
+    }
+
+    // Add merged groups
+    for (final entry in _mergedGroups.entries) {
+      final mergedResult = SplitResult(personName: entry.key);
+      for (final person in entry.value) {
+        final personResult = original[person];
+        if (personResult != null) {
+          mergedResult.itemsTotal += personResult.itemsTotal;
+          mergedResult.taxShare += personResult.taxShare;
+          mergedResult.tipShare += personResult.tipShare;
+          mergedResult.total += personResult.total;
+        }
+      }
+      result[entry.key] = mergedResult;
+    }
+
+    // Add unmerged people
+    for (final entry in original.entries) {
+      if (!mergedPeople.contains(entry.key)) {
+        result[entry.key] = entry.value;
+      }
+    }
+
+    return result;
+  }
+
+  void _showMergeDialog(BuildContext context, ReceiptProvider receipt) {
+    final people = receipt.people;
+    // Track which people are selected for a new merge
+    final selected = <String>{};
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Couples Mode'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Select 2+ people to combine their totals:'),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: people.map((person) {
+                    final isInExistingMerge = _mergedGroups.values
+                        .any((group) => group.contains(person));
+                    return FilterChip(
+                      label: Text(person),
+                      selected: selected.contains(person),
+                      onSelected: isInExistingMerge
+                          ? null
+                          : (val) {
+                              setDialogState(() {
+                                if (val) {
+                                  selected.add(person);
+                                } else {
+                                  selected.remove(person);
+                                }
+                              });
+                            },
+                    );
+                  }).toList(),
+                ),
+                if (_mergedGroups.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  const Divider(),
+                  const SizedBox(height: 8),
+                  const Text('Current merges:'),
+                  const SizedBox(height: 8),
+                  ..._mergedGroups.entries.map((entry) => Row(
+                        children: [
+                          Expanded(
+                            child: Text('${entry.key}: ${entry.value.join(' + ')}'),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: () {
+                              setDialogState(() {
+                                _mergedGroups.remove(entry.key);
+                              });
+                              setState(() {});
+                            },
+                          ),
+                        ],
+                      )),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Close'),
+            ),
+            FilledButton(
+              onPressed: selected.length >= 2
+                  ? () {
+                      final groupName = selected.join(' & ');
+                      setState(() {
+                        _mergedGroups[groupName] = selected.toList();
+                      });
+                      Navigator.pop(ctx);
+                    }
+                  : null,
+              child: const Text('Merge Selected'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   bool _isExistingProfile() {
     final receipt = context.read<ReceiptProvider>();
     final profiles = context.read<ProfileProvider>().profiles;
@@ -257,6 +385,9 @@ class _SummaryScreenState extends State<SummaryScreen> {
     final cs = context.watch<SettingsProvider>().currencySymbol;
     final splitResults = receipt.calculateSplit();
     final isExistingProfile = _isExistingProfile();
+
+    // Apply merges to split results
+    final displayResults = _applyMerges(splitResults);
 
     return Scaffold(
       appBar: AppBar(
@@ -294,18 +425,29 @@ class _SummaryScreenState extends State<SummaryScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            Text('Per Person Breakdown',
-                style: Theme.of(context).textTheme.titleMedium),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Per Person Breakdown',
+                    style: Theme.of(context).textTheme.titleMedium),
+                TextButton.icon(
+                  onPressed: () => _showMergeDialog(context, receipt),
+                  icon: const Icon(Icons.group, size: 18),
+                  label: Text(_mergedGroups.isEmpty ? 'Couples Mode' : 'Edit Merges'),
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
-            ...splitResults.entries.map((entry) {
+            ...displayResults.entries.map((entry) {
               final r = entry.value;
+              final isMerged = _mergedGroups.containsKey(entry.key);
               return Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Row(
                     children: [
-                      PersonAvatar(name: entry.key, size: 44, fontSize: 18),
+                      PersonAvatar(name: entry.key, size: 44, fontSize: isMerged ? 10 : 18),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -317,6 +459,13 @@ class _SummaryScreenState extends State<SummaryScreen> {
                               'Items: $cs${r.itemsTotal.toStringAsFixed(2)} | Tax: $cs${r.taxShare.toStringAsFixed(2)} | Tip: $cs${r.tipShare.toStringAsFixed(2)}',
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
+                            if (isMerged)
+                              Text(
+                                'Combined: ${_mergedGroups[entry.key]!.join(' + ')}',
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: Theme.of(context).colorScheme.primary,
+                                    ),
+                              ),
                           ],
                         ),
                       ),

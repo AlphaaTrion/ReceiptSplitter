@@ -236,7 +236,17 @@ class _TipCalculatorScreenState extends State<TipCalculatorScreen> {
                 }
               },
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 16),
+            SwitchListTile(
+              title: const Text('Calculate tip on total (incl. tax)'),
+              subtitle: Text(receipt.tipOnTotal
+                  ? 'Tip based on subtotal + tax'
+                  : 'Tip based on subtotal only'),
+              value: receipt.tipOnTotal,
+              onChanged: (val) => receipt.setTipOnTotal(val),
+              contentPadding: EdgeInsets.zero,
+            ),
+            const SizedBox(height: 16),
             Card(
               color: Theme.of(context).colorScheme.primaryContainer,
               child: Padding(
@@ -250,7 +260,7 @@ class _TipCalculatorScreenState extends State<TipCalculatorScreen> {
                     _row(context, 'Tip', '$cs${receipt.tipAmount.toStringAsFixed(2)}',
                         subtitle: receipt.useCustomTip
                             ? 'Custom amount'
-                            : '${receipt.tipPercentage.toInt()}% of subtotal'),
+                            : '${receipt.tipPercentage.toInt()}% of ${receipt.tipOnTotal ? 'total' : 'subtotal'}'),
                     const Divider(height: 16),
                     _row(context, 'Grand Total', '$cs${receipt.grandTotal.toStringAsFixed(2)}',
                         bold: true),

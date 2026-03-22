@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 import '../providers/receipt_provider.dart';
 import '../providers/settings_provider.dart';
 import '../models/split_history.dart';
@@ -21,6 +22,11 @@ class HistoryDetailScreen extends StatelessWidget {
       appBar: AppBar(
         title: Text(entry.groupName),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.share),
+            onPressed: () => _shareSummary(context, entry, cs),
+            tooltip: 'Share',
+          ),
           IconButton(
             icon: const Icon(Icons.replay),
             onPressed: () => _reSplit(context, entry, items),
@@ -142,6 +148,22 @@ class HistoryDetailScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  void _shareSummary(BuildContext context, SplitHistory entry, String cs) {
+    final buffer = StringBuffer();
+    buffer.writeln('Bill Split - ${entry.groupName}');
+    buffer.writeln('=' * 30);
+    buffer.writeln();
+    for (final e in entry.personTotals.entries) {
+      buffer.writeln('${e.key}: $cs${e.value.toStringAsFixed(2)}');
+    }
+    buffer.writeln();
+    buffer.writeln('Subtotal: $cs${entry.subtotal.toStringAsFixed(2)}');
+    buffer.writeln('Tax: $cs${entry.tax.toStringAsFixed(2)}');
+    buffer.writeln('Tip: $cs${entry.tipAmount.toStringAsFixed(2)}');
+    buffer.writeln('Total: $cs${entry.total.toStringAsFixed(2)}');
+    Share.share(buffer.toString());
   }
 
   void _reSplit(BuildContext context, SplitHistory entry, List<ReceiptItem> items) {

@@ -13,6 +13,7 @@ class ReceiptProvider extends ChangeNotifier {
   double _tipPercentage = 18.0;
   double _customTipAmount = 0;
   bool _useCustomTip = false;
+  bool _tipOnTotal = false;
   List<String> _people = [];
   String _groupName = '';
   String? _payer;
@@ -27,7 +28,12 @@ class ReceiptProvider extends ChangeNotifier {
   double get tipPercentage => _tipPercentage;
   double get customTipAmount => _customTipAmount;
   bool get useCustomTip => _useCustomTip;
-  double get tipAmount => _useCustomTip ? _customTipAmount : subtotal * _tipPercentage / 100;
+  bool get tipOnTotal => _tipOnTotal;
+  double get tipAmount {
+    if (_useCustomTip) return _customTipAmount;
+    final base = _tipOnTotal ? total : subtotal;
+    return base * _tipPercentage / 100;
+  }
   double get grandTotal => total + tipAmount;
   List<String> get people => _people;
   String get groupName => _groupName;
@@ -114,6 +120,11 @@ class ReceiptProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setTipOnTotal(bool value) {
+    _tipOnTotal = value;
+    notifyListeners();
+  }
+
   void setPeople(List<String> people) {
     _people = people;
     notifyListeners();
@@ -178,6 +189,7 @@ class ReceiptProvider extends ChangeNotifier {
     _tipPercentage = 18.0;
     _customTipAmount = 0;
     _useCustomTip = false;
+    _tipOnTotal = false;
     _people = [];
     _groupName = '';
     _payer = null;

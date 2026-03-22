@@ -1,11 +1,100 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:image_picker/image_picker.dart';
 import '../providers/receipt_provider.dart';
 import '../providers/settings_provider.dart';
 import '../models/receipt_item.dart';
+import '../services/ocr_service.dart';
 
-class ReviewItemsScreen extends StatelessWidget {
+class ReviewItemsScreen extends StatefulWidget {
   const ReviewItemsScreen({super.key});
+
+  @override
+  State<ReviewItemsScreen> createState() => _ReviewItemsScreenState();
+}
+
+class _ReviewItemsScreenState extends State<ReviewItemsScreen> {
+  bool _isAddingReceipt = false;
+
+  Future<void> _addAnotherReceipt(BuildContext context, ImageSource source) async {
+    setState(() => _isAddingReceipt = true);
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: source,
+        maxWidth: 2048,
+        maxHeight: 2048,
+        preferredCameraDevice: CameraDevice.rear,
+      );
+      if (picked == null) {
+        setState(() => _isAddingReceipt = false);
+        return;
+      }
+
+      final ocrService = OcrService();
+      final result = await ocrService.processImage(picked.path);
+      ocrService.dispose();
+
+      if (!context.mounted) return;
+      final receipt = context.read<ReceiptProvider>();
+
+      if (result.items.isEmpty && result.tax == 0) {
+        setState(() => _isAddingReceipt = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No items found in this receipt. Try another photo.')),
+        );
+        return;
+      }
+
+      // Merge items and tax into existing receipt
+      for (final item in result.items) {
+        receipt.addItem(item);
+      }
+      if (result.tax > 0) {
+        receipt.setTax(receipt.tax + result.tax);
+      }
+
+      setState(() => _isAddingReceipt = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Added ${result.items.length} items from receipt')),
+      );
+    } catch (e) {
+      setState(() => _isAddingReceipt = false);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error processing receipt: $e')),
+      );
+    }
+  }
+
+  void _showAddReceiptOptions(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Take Photo'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _addAnotherReceipt(context, ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Upload from Gallery'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _addAnotherReceipt(context, ImageSource.gallery);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +105,7 @@ class ReviewItemsScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Review Items'),
       ),
-      body: receipt.isProcessing
+      body: (receipt.isProcessing || _isAddingReceipt)
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
               child: SingleChildScrollView(
@@ -63,6 +152,15 @@ class ReviewItemsScreen extends StatelessWidget {
 
                   const SizedBox(height: 16),
 
+                  // Add another receipt button
+                  OutlinedButton.icon(
+                    onPressed: () => _showAddReceiptOptions(context),
+                    icon: const Icon(Icons.add_a_photo),
+                    label: const Text('Add Another Receipt'),
+                  ),
+
+                  const SizedBox(height: 12),
+
                   // Continue button (inline in scrollable content)
                   FilledButton.icon(
                     onPressed: receipt.items.isEmpty
@@ -78,7 +176,7 @@ class ReviewItemsScreen extends StatelessWidget {
               ),
               ),
             ),
-      floatingActionButton: receipt.isProcessing
+      floatingActionButton: (receipt.isProcessing || _isAddingReceipt)
           ? null
           : FloatingActionButton.extended(
               onPressed: () => _showItemDialog(context, cs),
@@ -197,8 +295,17 @@ class _SummaryCard extends StatelessWidget {
             const SizedBox(height: 8),
             InkWell(
               onTap: () => _editTax(outerContext),
-              child: _row('Tax', '$currencySymbol${receipt.tax.toStringAsFixed(2)}', outerContext,
-                  trailing: const Icon(Icons.edit, size: 16)),
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+                decoration: BoxDecoration(
+                  border: Border.all(color: Theme.of(outerContext).colorScheme.primary.withOpacity(0.5)),
+                  borderRadius: BorderRadius.circular(8),
+                  color: Theme.of(outerContext).colorScheme.primaryContainer.withOpacity(0.3),
+                ),
+                child: _row('Tax', '$currencySymbol${receipt.tax.toStringAsFixed(2)}', outerContext,
+                    trailing: Icon(Icons.edit, size: 18, color: Theme.of(outerContext).colorScheme.primary)),
+              ),
             ),
             const SizedBox(height: 8),
             const Divider(),
