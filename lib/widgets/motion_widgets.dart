@@ -1,4 +1,43 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+/// Smooth fade + gentle horizontal/scale page transition for clean navigation.
+class SmoothFadeSlidePageTransitionsBuilder extends PageTransitionsBuilder {
+  const SmoothFadeSlidePageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    final secondaryCurved = CurvedAnimation(
+      parent: secondaryAnimation,
+      curve: Curves.easeOutCubic,
+    );
+
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0.0, end: 1.0).animate(curved),
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0.04, 0.0),
+          end: Offset.zero,
+        ).animate(curved),
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 1.0, end: 0.975).animate(secondaryCurved),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
 
 /// Staggered entrance animation (fade + upward slide) inspired by MotionSites.ai.
 class StaggeredFadeSlide extends StatefulWidget {
@@ -104,7 +143,10 @@ class _TactileMotionCardState extends State<TactileMotionCard> {
 
     return GestureDetector(
       onTapDown: widget.onTap != null || widget.onLongPress != null
-          ? (_) => setState(() => _pressed = true)
+          ? (_) {
+              HapticFeedback.selectionClick();
+              setState(() => _pressed = true);
+            }
           : null,
       onTapUp: (_) => setState(() => _pressed = false),
       onTapCancel: () => setState(() => _pressed = false),

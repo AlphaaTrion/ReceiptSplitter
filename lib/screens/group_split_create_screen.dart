@@ -4,6 +4,8 @@ import '../providers/group_split_provider.dart';
 import '../providers/profile_provider.dart';
 import '../models/group_split.dart';
 import '../models/profile.dart';
+import '../widgets/motion_widgets.dart';
+import '../widgets/person_avatar.dart';
 
 class GroupSplitCreateScreen extends StatefulWidget {
   const GroupSplitCreateScreen({super.key});
@@ -140,59 +142,62 @@ class _GroupSplitCreateScreenState extends State<GroupSplitCreateScreen> {
                   ),
                 )
               else
-                ...profiles.map((profile) {
+                ...profiles.asMap().entries.map((entry) {
+                  final idx = entry.key;
+                  final profile = entry.value;
                   final isSelected = _selectedProfile?.id == profile.id;
-                  return Card(
-                    color: isSelected
-                        ? Theme.of(context).colorScheme.primaryContainer
-                        : null,
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => setState(() => _selectedProfile = profile),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
+                  return StaggeredFadeSlide(
+                    index: idx,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: TactileMotionCard(
+                        accentColor: isSelected
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.outlineVariant,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        onTap: () => setState(() => _selectedProfile = profile),
                         child: Row(
                           children: [
-                            Radio<int>(
-                              value: profile.id!,
-                              groupValue: _selectedProfile?.id,
-                              onChanged: (val) =>
-                                  setState(() => _selectedProfile = profile),
-                            ),
-                            const SizedBox(width: 8),
+                            PersonAvatar(name: profile.name, size: 40, fontSize: 16),
+                            const SizedBox(width: 12),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
                                     children: [
-                                      Text(profile.name,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleMedium
-                                              ?.copyWith(
-                                                  fontWeight: FontWeight.bold)),
+                                      Text(
+                                        profile.name,
+                                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
                                       if (profile.isFavorite) ...[
                                         const SizedBox(width: 4),
-                                        Icon(Icons.star,
-                                            size: 16,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .primary),
+                                        const Icon(Icons.favorite,
+                                            size: 14, color: Color(0xFFEF4444)),
                                       ],
                                     ],
                                   ),
-                                  const SizedBox(height: 4),
+                                  const SizedBox(height: 2),
                                   Text(
                                     profile.members.join(', '),
-                                    style:
-                                        Theme.of(context).textTheme.bodySmall,
+                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                        ),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ],
                               ),
+                            ),
+                            Icon(
+                              isSelected
+                                  ? Icons.check_circle
+                                  : Icons.radio_button_unchecked,
+                              color: isSelected
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context).colorScheme.outline,
                             ),
                           ],
                         ),

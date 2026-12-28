@@ -5,6 +5,7 @@ import '../providers/receipt_provider.dart';
 import '../providers/settings_provider.dart';
 import '../models/receipt_item.dart';
 import '../services/ocr_service.dart';
+import '../widgets/motion_widgets.dart';
 
 class ReviewItemsScreen extends StatefulWidget {
   const ReviewItemsScreen({super.key});
@@ -135,11 +136,14 @@ class _ReviewItemsScreenState extends State<ReviewItemsScreen> {
                     ...receipt.items.asMap().entries.map((entry) {
                       final index = entry.key;
                       final item = entry.value;
-                      return _ItemCard(
-                        item: item,
-                        currencySymbol: cs,
-                        onEdit: () => _showItemDialog(context, cs, index: index, item: item),
-                        onDelete: () => receipt.removeItem(index),
+                      return StaggeredFadeSlide(
+                        index: index,
+                        child: _ItemCard(
+                          item: item,
+                          currencySymbol: cs,
+                          onEdit: () => _showItemDialog(context, cs, index: index, item: item),
+                          onDelete: () => receipt.removeItem(index),
+                        ),
                       );
                     }),
 
@@ -285,47 +289,65 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext outerContext) {
-    return Card(
-      color: Theme.of(outerContext).colorScheme.surfaceContainerHighest,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            _row('Subtotal', '$currencySymbol${receipt.subtotal.toStringAsFixed(2)}', outerContext),
-            const SizedBox(height: 8),
-            InkWell(
-              onTap: () => _editTax(outerContext),
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-                decoration: BoxDecoration(
-                  border: Border.all(color: Theme.of(outerContext).colorScheme.primary.withOpacity(0.5)),
-                  borderRadius: BorderRadius.circular(8),
-                  color: Theme.of(outerContext).colorScheme.primaryContainer.withOpacity(0.3),
-                ),
-                child: _row('Tax', '$currencySymbol${receipt.tax.toStringAsFixed(2)}', outerContext,
-                    trailing: Icon(Icons.edit, size: 18, color: Theme.of(outerContext).colorScheme.primary)),
+    final cs = Theme.of(outerContext).colorScheme;
+    return GlowHeroCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        children: [
+          _animatedRow('Subtotal', receipt.subtotal, outerContext),
+          const SizedBox(height: 10),
+          InkWell(
+            onTap: () => _editTax(outerContext),
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+              decoration: BoxDecoration(
+                border: Border.all(color: cs.primary.withValues(alpha: 0.45)),
+                borderRadius: BorderRadius.circular(10),
+                color: cs.primaryContainer.withValues(alpha: 0.3),
+              ),
+              child: _animatedRow(
+                'Tax',
+                receipt.tax,
+                outerContext,
+                trailing: Icon(Icons.edit, size: 16, color: cs.primary),
               ),
             ),
-            const SizedBox(height: 8),
-            const Divider(),
-            const SizedBox(height: 8),
-            _row('Total', '$currencySymbol${receipt.total.toStringAsFixed(2)}', outerContext, bold: true),
-          ],
-        ),
+          ),
+          const SizedBox(height: 10),
+          const Divider(),
+          const SizedBox(height: 8),
+          _animatedRow('Total', receipt.total, outerContext, bold: true),
+        ],
       ),
     );
   }
 
-  Widget _row(String label, String value, BuildContext ctx, {bool bold = false, Widget? trailing}) {
+  Widget _animatedRow(String label, double value, BuildContext ctx,
+      {bool bold = false, Widget? trailing}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Row(children: [
-          Text(label, style: bold ? Theme.of(ctx).textTheme.titleMedium : null),
-          if (trailing != null) ...[const SizedBox(width: 4), trailing],
+          Text(
+            label,
+            style: bold
+                ? Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)
+                : Theme.of(ctx).textTheme.bodyMedium,
+          ),
+          if (trailing != null) ...[const SizedBox(width: 6), trailing],
         ]),
-        Text(value, style: bold ? Theme.of(ctx).textTheme.titleMedium : null),
+        AnimatedCountUp(
+          value: value,
+          prefix: currencySymbol,
+          duration: const Duration(milliseconds: 280),
+          style: bold
+              ? Theme.of(ctx).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                  )
+              : Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+        ),
       ],
     );
   }

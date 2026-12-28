@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 import '../models/currency.dart';
+import '../widgets/motion_widgets.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -9,6 +10,7 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
+    final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -16,66 +18,202 @@ class SettingsScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-          // Currency selector
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.attach_money),
-              title: const Text('Currency'),
-              subtitle: Text('${settings.currency.displayName} (${settings.currency.symbol})'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _showCurrencyPicker(context, settings),
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          // Default tip percentage
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.percent),
-              title: const Text('Default Tip Percentage'),
-              subtitle: Text('${settings.defaultTipPercentage.toInt()}%'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _showTipDialog(context, settings),
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          // Dark mode toggle
-          Card(
-            child: SwitchListTile(
-              secondary: Icon(settings.isDarkMode ? Icons.dark_mode : Icons.light_mode),
-              title: const Text('Dark Mode'),
-              subtitle: Text(settings.isDarkMode ? 'Dark theme enabled' : 'Light theme enabled'),
-              value: settings.isDarkMode,
-              onChanged: (val) => settings.setDarkMode(val),
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          // About section
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.info_outline),
-                  title: const Text('About'),
-                  subtitle: const Text('Bill Split v1.3.0'),
+            StaggeredFadeSlide(
+              index: 0,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 8),
+                child: Text(
+                  'Preferences',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: cs.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
                 ),
-                const Divider(height: 1),
-                const ListTile(
-                  leading: Icon(Icons.receipt_long),
-                  title: Text('Split receipts easily'),
-                  subtitle: Text(
-                    'Snap a receipt, assign items, split the bill. '
-                    'Manage profiles, track group splits with running tabs, '
-                    'and settle up with friends — all offline.'),
+              ),
+            ),
+            StaggeredFadeSlide(
+              index: 1,
+              child: TactileMotionCard(
+                accentColor: const Color(0xFF10B981),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                onTap: () => _showCurrencyPicker(context, settings),
+                child: Row(
+                  children: [
+                    _iconBadge(Icons.attach_money, const Color(0xFF10B981)),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Currency',
+                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  )),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${settings.currency.displayName} (${settings.currency.symbol})',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+                  ],
                 ),
-              ],
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            StaggeredFadeSlide(
+              index: 2,
+              child: TactileMotionCard(
+                accentColor: const Color(0xFF0EA5E9),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                onTap: () => _showTipDialog(context, settings),
+                child: Row(
+                  children: [
+                    _iconBadge(Icons.percent, const Color(0xFF0EA5E9)),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Default Tip Percentage',
+                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  )),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${settings.defaultTipPercentage.toInt()}%',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            StaggeredFadeSlide(
+              index: 3,
+              child: TactileMotionCard(
+                accentColor: const Color(0xFF8B5CF6),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                onTap: () => settings.setDarkMode(!settings.isDarkMode),
+                child: Row(
+                  children: [
+                    _iconBadge(
+                      settings.isDarkMode ? Icons.dark_mode : Icons.light_mode,
+                      const Color(0xFF8B5CF6),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Dark Mode',
+                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  )),
+                          const SizedBox(height: 2),
+                          Text(
+                            settings.isDarkMode ? 'Dark theme enabled' : 'Light theme enabled',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch(
+                      value: settings.isDarkMode,
+                      onChanged: (val) => settings.setDarkMode(val),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            StaggeredFadeSlide(
+              index: 4,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 8),
+                child: Text(
+                  'About',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: cs.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+            ),
+            StaggeredFadeSlide(
+              index: 5,
+              child: GlowHeroCard(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        _iconBadge(Icons.receipt_long, cs.primary),
+                        const SizedBox(width: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Bill Split',
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                            ),
+                            Text(
+                              'Bill Split v1.3.0',
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: cs.onSurfaceVariant,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Snap a receipt, assign items, split the bill. '
+                      'Manage profiles, track group splits with running tabs, '
+                      'and settle up with friends — all offline.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: cs.onSurfaceVariant,
+                            height: 1.45,
+                          ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _iconBadge(IconData icon, Color color) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(icon, color: color, size: 20),
     );
   }
 

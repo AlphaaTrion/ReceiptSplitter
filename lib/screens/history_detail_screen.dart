@@ -6,6 +6,8 @@ import '../providers/receipt_provider.dart';
 import '../providers/settings_provider.dart';
 import '../models/split_history.dart';
 import '../models/receipt_item.dart';
+import '../widgets/animated_charts.dart';
+import '../widgets/motion_widgets.dart';
 import '../widgets/person_avatar.dart';
 
 class HistoryDetailScreen extends StatelessWidget {
@@ -96,38 +98,85 @@ class HistoryDetailScreen extends StatelessWidget {
               const SizedBox(height: 12),
             ],
 
-            // Totals
-            Card(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
+            // Totals hero card
+            StaggeredFadeSlide(
+              index: 1,
+              child: GlowHeroCard(
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
                     _row(context, 'Subtotal', '$cs${entry.subtotal.toStringAsFixed(2)}'),
                     _row(context, 'Tax', '$cs${entry.tax.toStringAsFixed(2)}'),
                     _row(context, 'Tip', '$cs${entry.tipAmount.toStringAsFixed(2)}'),
-                    const Divider(),
-                    _row(context, 'Total', '$cs${entry.total.toStringAsFixed(2)}', bold: true),
+                    const Divider(height: 18),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Total',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w700)),
+                        AnimatedCountUp(
+                          value: entry.total,
+                          prefix: cs,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                              ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+
+            // Animated breakdown ring chart
+            if (entry.personTotals.length >= 2) ...[
+              StaggeredFadeSlide(
+                index: 2,
+                child: AnimatedRingChart(
+                  title: 'Split Breakdown',
+                  subtitle: 'Tap a slice or pill to inspect',
+                  currencySymbol: cs,
+                  segments: entry.personTotals.entries
+                      .toList()
+                      .asMap()
+                      .entries
+                      .map((e) => ChartSegment(
+                            label: e.value.key,
+                            value: e.value.value,
+                            color: ChartPalette.forIndex(e.key),
+                          ))
+                      .toList(),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
 
             // Per person breakdown
             Text('Per Person', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
-            ...entry.personTotals.entries.map((e) => Card(
-                  margin: const EdgeInsets.only(bottom: 4),
+            ...entry.personTotals.entries.toList().asMap().entries.map((mapped) {
+              final idx = mapped.key;
+              final e = mapped.value;
+              return StaggeredFadeSlide(
+                index: idx + 3,
+                child: Card(
+                  margin: const EdgeInsets.only(bottom: 6),
                   child: ListTile(
                     leading: PersonAvatar(name: e.key, size: 36, fontSize: 14),
-                    title: Text(e.key),
+                    title: Text(e.key, style: const TextStyle(fontWeight: FontWeight.w600)),
                     trailing: Text('$cs${e.value.toStringAsFixed(2)}',
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                             )),
                   ),
-                  )),
+                ),
+              );
+            }),
 
               const SizedBox(height: 16),
             ],

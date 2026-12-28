@@ -4,6 +4,7 @@ import '../providers/group_split_provider.dart';
 import '../providers/profile_provider.dart';
 import '../providers/settings_provider.dart';
 import '../models/group_split_transaction.dart';
+import '../widgets/motion_widgets.dart';
 import '../widgets/person_avatar.dart';
 
 class GroupSplitAddTransactionScreen extends StatefulWidget {
@@ -148,64 +149,83 @@ class _GroupSplitAddTransactionScreenState
               ),
               const SizedBox(height: 16),
 
-              if (_splitEqually && amount > 0)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      children: [
-                        Text(
-                            'Each person pays: $cs${equalShare.toStringAsFixed(2)}',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleSmall
-                                ?.copyWith(fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: _members.map((m) {
-                            return Chip(
-                              avatar: PersonAvatar(
-                                  name: m, size: 20, fontSize: 8),
-                              label: Text(
-                                  '$m: $cs${equalShare.toStringAsFixed(2)}'),
-                              visualDensity: VisualDensity.compact,
-                            );
-                          }).toList(),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-              if (!_splitEqually)
-                ..._members.map((member) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Row(
-                      children: [
-                        PersonAvatar(name: member, size: 32, fontSize: 12),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text(member)),
-                        SizedBox(
-                          width: 120,
-                          child: TextField(
-                            controller: _shareControllers[member],
-                            decoration: InputDecoration(
-                              prefixText: cs,
-                              border: const OutlineInputBorder(),
-                              isDense: true,
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 240),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                child: _splitEqually
+                    ? (amount > 0
+                        ? GlowHeroCard(
+                            key: const ValueKey('equal'),
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      'Each person pays: ',
+                                      style: Theme.of(context).textTheme.titleSmall,
+                                    ),
+                                    AnimatedCountUp(
+                                      value: equalShare,
+                                      prefix: cs,
+                                      duration: const Duration(milliseconds: 240),
+                                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 4,
+                                  children: _members.map((m) {
+                                    return Chip(
+                                      avatar: PersonAvatar(name: m, size: 20, fontSize: 8),
+                                      label: Text('$m: $cs${equalShare.toStringAsFixed(2)}'),
+                                      visualDensity: VisualDensity.compact,
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
                             ),
-                            keyboardType:
-                                const TextInputType.numberWithOptions(
-                                    decimal: true),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
+                          )
+                        : const SizedBox.shrink(key: ValueKey('equal-empty')))
+                    : Column(
+                        key: const ValueKey('custom'),
+                        children: _members.map((member) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Row(
+                              children: [
+                                PersonAvatar(name: member, size: 34, fontSize: 12),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    member,
+                                    style: const TextStyle(fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: 124,
+                                  child: TextField(
+                                    controller: _shareControllers[member],
+                                    decoration: InputDecoration(
+                                      prefixText: cs,
+                                      isDense: true,
+                                    ),
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(decimal: true),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      ),
+              ),
 
               const SizedBox(height: 24),
               FilledButton.icon(

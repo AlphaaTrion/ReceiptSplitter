@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/profile_provider.dart';
 import '../models/profile.dart';
+import '../widgets/motion_widgets.dart';
 import '../widgets/person_avatar.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -20,18 +21,53 @@ class ProfileScreen extends StatelessWidget {
       ),
       body: SafeArea(
         child: profiles.isEmpty
-            ? const Center(child: Text('No profiles yet. Tap + to create one.'))
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.groups_outlined,
+                        size: 56,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'No profiles yet',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Save frequent groups to split receipts faster.',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
             : ListView.builder(
                 padding: const EdgeInsets.all(16),
-              itemCount: profiles.length,
-              itemBuilder: (context, index) {
-                final profile = profiles[index];
-                return _ProfileCard(
-                  profile: profile,
-                  onEdit: () => _showProfileDialog(context, profileProvider, profile: profile),
-                  onDelete: () => profileProvider.deleteProfile(profile.id!),
-                  onToggleFavorite: () => profileProvider.toggleFavorite(profile),
-                );
+                itemCount: profiles.length,
+                itemBuilder: (context, index) {
+                  final profile = profiles[index];
+                  return StaggeredFadeSlide(
+                    index: index,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _ProfileCard(
+                        profile: profile,
+                        onEdit: () => _showProfileDialog(context, profileProvider, profile: profile),
+                        onDelete: () => profileProvider.deleteProfile(profile.id!),
+                        onToggleFavorite: () => profileProvider.toggleFavorite(profile),
+                      ),
+                    ),
+                  );
                 },
               ),
       ),
@@ -104,38 +140,73 @@ class _ProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: Stack(
-          children: [
-            PersonAvatar(name: profile.name, size: 44, fontSize: 18),
-            if (profile.isFavorite)
-              Positioned(
-                right: -2,
-                bottom: -2,
-                child: Container(
-                  padding: const EdgeInsets.all(1),
-                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                  child: const Icon(Icons.favorite, color: Colors.red, size: 14),
+    final cs = Theme.of(context).colorScheme;
+    return TactileMotionCard(
+      accentColor: profile.isFavorite ? const Color(0xFFEF4444) : cs.primary,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      onTap: onEdit,
+      child: Row(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              PersonAvatar(name: profile.name, size: 44, fontSize: 18),
+              if (profile.isFavorite)
+                Positioned(
+                  right: -2,
+                  bottom: -2,
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      color: cs.surface,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.favorite, color: Color(0xFFEF4444), size: 13),
+                  ),
                 ),
-              ),
-          ],
-        ),
-        title: Text(profile.name),
-        subtitle: Text('${profile.members.length} members: ${profile.members.join(', ')}'),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: Icon(profile.isFavorite ? Icons.favorite : Icons.favorite_border,
-                  color: profile.isFavorite ? Colors.red : null),
-              onPressed: onToggleFavorite,
+            ],
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  profile.name,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${profile.members.length} members: ${profile.members.join(', ')}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                ),
+              ],
             ),
-            IconButton(icon: const Icon(Icons.edit, size: 20), onPressed: onEdit),
-            IconButton(icon: const Icon(Icons.delete, size: 20), onPressed: onDelete),
-          ],
-        ),
+          ),
+          IconButton(
+            icon: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
+              child: Icon(
+                profile.isFavorite ? Icons.favorite : Icons.favorite_border,
+                key: ValueKey(profile.isFavorite),
+                color: profile.isFavorite ? const Color(0xFFEF4444) : cs.onSurfaceVariant,
+                size: 20,
+              ),
+            ),
+            onPressed: onToggleFavorite,
+          ),
+          IconButton(
+            icon: Icon(Icons.delete_outline, size: 20, color: cs.onSurfaceVariant),
+            onPressed: onDelete,
+          ),
+        ],
       ),
     );
   }

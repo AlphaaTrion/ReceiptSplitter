@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/receipt_provider.dart';
 import '../providers/settings_provider.dart';
+import '../widgets/motion_widgets.dart';
 
 class TipCalculatorScreen extends StatefulWidget {
   const TipCalculatorScreen({super.key});
@@ -152,24 +153,28 @@ class _TipCalculatorScreenState extends State<TipCalculatorScreen> {
                 });
               },
             ),
-            const SizedBox(height: 32),
-            Card(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
+            const SizedBox(height: 28),
+            StaggeredFadeSlide(
+              index: 2,
+              child: GlowHeroCard(
+                padding: const EdgeInsets.all(18),
                 child: Column(
                   children: [
-                    _row(context, 'Subtotal', '$cs${_standaloneSubtotal.toStringAsFixed(2)}'),
-                    const SizedBox(height: 4),
-                    _row(context, 'Tax', '$cs${_standaloneTax.toStringAsFixed(2)}'),
-                    const SizedBox(height: 4),
-                    _row(context, 'Tip', '$cs${tipAmt.toStringAsFixed(2)}',
-                        subtitle: _standaloneUseCustom
-                            ? 'Custom amount'
-                            : '${_standaloneTipPct.toInt()}% of subtotal'),
-                    const Divider(height: 16),
-                    _row(context, 'Grand Total', '$cs${grandTotal.toStringAsFixed(2)}',
-                        bold: true),
+                    _animatedRow(context, 'Subtotal', _standaloneSubtotal, cs),
+                    const SizedBox(height: 6),
+                    _animatedRow(context, 'Tax', _standaloneTax, cs),
+                    const SizedBox(height: 6),
+                    _animatedRow(
+                      context,
+                      'Tip',
+                      tipAmt,
+                      cs,
+                      subtitle: _standaloneUseCustom
+                          ? 'Custom amount'
+                          : '${_standaloneTipPct.toInt()}% of subtotal',
+                    ),
+                    const Divider(height: 20),
+                    _animatedRow(context, 'Grand Total', grandTotal, cs, bold: true),
                   ],
                 ),
               ),
@@ -247,23 +252,27 @@ class _TipCalculatorScreenState extends State<TipCalculatorScreen> {
               contentPadding: EdgeInsets.zero,
             ),
             const SizedBox(height: 16),
-            Card(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
+            StaggeredFadeSlide(
+              index: 2,
+              child: GlowHeroCard(
+                padding: const EdgeInsets.all(18),
                 child: Column(
                   children: [
-                    _row(context, 'Subtotal', '$cs${receipt.subtotal.toStringAsFixed(2)}'),
-                    const SizedBox(height: 4),
-                    _row(context, 'Tax', '$cs${receipt.tax.toStringAsFixed(2)}'),
-                    const SizedBox(height: 4),
-                    _row(context, 'Tip', '$cs${receipt.tipAmount.toStringAsFixed(2)}',
-                        subtitle: receipt.useCustomTip
-                            ? 'Custom amount'
-                            : '${receipt.tipPercentage.toInt()}% of ${receipt.tipOnTotal ? 'total' : 'subtotal'}'),
-                    const Divider(height: 16),
-                    _row(context, 'Grand Total', '$cs${receipt.grandTotal.toStringAsFixed(2)}',
-                        bold: true),
+                    _animatedRow(context, 'Subtotal', receipt.subtotal, cs),
+                    const SizedBox(height: 6),
+                    _animatedRow(context, 'Tax', receipt.tax, cs),
+                    const SizedBox(height: 6),
+                    _animatedRow(
+                      context,
+                      'Tip',
+                      receipt.tipAmount,
+                      cs,
+                      subtitle: receipt.useCustomTip
+                          ? 'Custom amount'
+                          : '${receipt.tipPercentage.toInt()}% of ${receipt.tipOnTotal ? 'total' : 'subtotal'}',
+                    ),
+                    const Divider(height: 20),
+                    _animatedRow(context, 'Grand Total', receipt.grandTotal, cs, bold: true),
                   ],
                 ),
               ),
@@ -285,7 +294,7 @@ class _TipCalculatorScreenState extends State<TipCalculatorScreen> {
     );
   }
 
-  Widget _row(BuildContext context, String label, String value,
+  Widget _animatedRow(BuildContext context, String label, double value, String cs,
       {String? subtitle, bool bold = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -294,15 +303,31 @@ class _TipCalculatorScreenState extends State<TipCalculatorScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label,
-                style: bold ? Theme.of(context).textTheme.titleMedium : null),
+                style: bold
+                    ? Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)
+                    : Theme.of(context).textTheme.bodyMedium),
             if (subtitle != null)
-              Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                subtitle,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
           ],
         ),
-        Text(value,
-            style: bold
-                ? Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)
-                : Theme.of(context).textTheme.titleMedium),
+        AnimatedCountUp(
+          value: value,
+          prefix: cs,
+          duration: const Duration(milliseconds: 260),
+          style: bold
+              ? Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  )
+              : Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+        ),
       ],
     );
   }

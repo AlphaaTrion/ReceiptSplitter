@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/profile_provider.dart';
 import '../providers/receipt_provider.dart';
 import '../models/profile.dart';
+import '../widgets/motion_widgets.dart';
 import '../widgets/person_avatar.dart';
 
 class SelectProfileScreen extends StatefulWidget {
@@ -174,96 +175,162 @@ class _SelectProfileScreenState extends State<SelectProfileScreen> {
               selected: {_useQuickGroup},
               onSelectionChanged: (s) => setState(() => _useQuickGroup = s.first),
             ),
-            const SizedBox(height: 24),
-            if (_useQuickGroup) ...[
-              TextField(
-                controller: _groupNameCtrl,
-                decoration: const InputDecoration(labelText: 'Group Name', border: OutlineInputBorder()),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _personCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Add Person',
-                        border: OutlineInputBorder(),
-                        hintText: 'Enter name',
-                      ),
-                      textCapitalization: TextCapitalization.words,
-                      onSubmitted: (_) => _addPerson(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton.icon(
-                    onPressed: _addPerson,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _quickMembers.map((name) => Chip(
-                  avatar: PersonAvatar(name: name, size: 24, fontSize: 10),
-                  label: Text(name),
-                  onDeleted: () => _removePerson(name),
-                )).toList(),
-              ),
-              if (_quickMembers.length >= 2) ...[
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: _saveAsProfile,
-                  icon: const Icon(Icons.save),
-                  label: const Text('Save as Profile & Continue'),
-                ),
-              ],
-            ] else ...[
-              if (profiles.isEmpty)
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Column(
+            const SizedBox(height: 20),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              child: _useQuickGroup
+                  ? Column(
+                      key: const ValueKey('quick'),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text('No saved profiles yet.'),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          onPressed: () => _showCreateProfileDialog(),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Create New Profile'),
+                        TextField(
+                          controller: _groupNameCtrl,
+                          decoration: const InputDecoration(labelText: 'Group Name'),
                         ),
+                        const SizedBox(height: 14),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextField(
+                                controller: _personCtrl,
+                                decoration: const InputDecoration(
+                                  labelText: 'Add Person',
+                                  hintText: 'Enter name',
+                                ),
+                                textCapitalization: TextCapitalization.words,
+                                onSubmitted: (_) => _addPerson(),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            FilledButton.icon(
+                              onPressed: _addPerson,
+                              icon: const Icon(Icons.add),
+                              label: const Text('Add'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: _quickMembers
+                              .map((name) => Chip(
+                                    avatar: PersonAvatar(name: name, size: 24, fontSize: 10),
+                                    label: Text(name),
+                                    onDeleted: () => _removePerson(name),
+                                  ))
+                              .toList(),
+                        ),
+                        if (_quickMembers.length >= 2) ...[
+                          const SizedBox(height: 16),
+                          OutlinedButton.icon(
+                            onPressed: _saveAsProfile,
+                            icon: const Icon(Icons.save),
+                            label: const Text('Save as Profile & Continue'),
+                          ),
+                        ],
+                      ],
+                    )
+                  : Column(
+                      key: const ValueKey('saved'),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (profiles.isEmpty)
+                          Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(32),
+                              child: Column(
+                                children: [
+                                  const Text('No saved profiles yet.'),
+                                  const SizedBox(height: 12),
+                                  OutlinedButton.icon(
+                                    onPressed: () => _showCreateProfileDialog(),
+                                    icon: const Icon(Icons.add),
+                                    label: const Text('Create New Profile'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        else ...[
+                          OutlinedButton.icon(
+                            onPressed: () => _showCreateProfileDialog(),
+                            icon: const Icon(Icons.add),
+                            label: const Text('Create New Profile'),
+                          ),
+                          const SizedBox(height: 12),
+                          ...profiles.asMap().entries.map((entry) {
+                            final idx = entry.key;
+                            final profile = entry.value;
+                            final isSelected = _selectedProfile?.id == profile.id;
+                            return StaggeredFadeSlide(
+                              index: idx,
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: TactileMotionCard(
+                                  accentColor: isSelected
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context).colorScheme.outlineVariant,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 14, vertical: 10),
+                                  onTap: () => setState(() => _selectedProfile = profile),
+                                  child: Row(
+                                    children: [
+                                      PersonAvatar(
+                                          name: profile.name, size: 40, fontSize: 16),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              profile.name,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleSmall
+                                                  ?.copyWith(fontWeight: FontWeight.w700),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              profile.members.join(', '),
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodySmall
+                                                  ?.copyWith(
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .onSurfaceVariant,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (profile.isFavorite)
+                                        const Padding(
+                                          padding: EdgeInsets.only(right: 6),
+                                          child: Icon(Icons.favorite,
+                                              color: Color(0xFFEF4444), size: 16),
+                                        ),
+                                      Icon(
+                                        isSelected
+                                            ? Icons.check_circle
+                                            : Icons.radio_button_unchecked,
+                                        color: isSelected
+                                            ? Theme.of(context).colorScheme.primary
+                                            : Theme.of(context).colorScheme.outline,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+                        ],
                       ],
                     ),
-                  ),
-                )
-              else ...[
-                OutlinedButton.icon(
-                  onPressed: () => _showCreateProfileDialog(),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Create New Profile'),
-                ),
-                const SizedBox(height: 8),
-              ],
-              if (profiles.isNotEmpty)
-                ...profiles.map((profile) => Card(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  color: _selectedProfile?.id == profile.id
-                      ? Theme.of(context).colorScheme.primaryContainer
-                      : null,
-                  child: ListTile(
-                    leading: PersonAvatar(name: profile.name, size: 40, fontSize: 16),
-                    title: Text(profile.name),
-                    subtitle: Text(profile.members.join(', ')),
-                    trailing: profile.isFavorite
-                        ? const Icon(Icons.favorite, color: Colors.red, size: 16)
-                        : null,
-                    onTap: () => setState(() => _selectedProfile = profile),
-                  ),
-                )),
-            ],
+            ),
 
             const SizedBox(height: 24),
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
+import '../widgets/motion_widgets.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -112,34 +113,66 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 onPageChanged: (index) => setState(() => _currentPage = index),
                 itemBuilder: (context, index) {
                   final page = _pages[index];
+                  final primary = Theme.of(context).colorScheme.primary;
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 32),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        if (page.useLogo)
-                          Image.asset('assets/app_logo.png', height: 120)
-                        else
-                          Icon(
-                            page.icon,
-                            size: 100,
-                            color: Theme.of(context).colorScheme.primary,
+                        StaggeredFadeSlide(
+                          key: ValueKey('icon-$index'),
+                          index: 0,
+                          child: Container(
+                            width: 148,
+                            height: 148,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  primary.withValues(alpha: 0.22),
+                                  primary.withValues(alpha: 0.03),
+                                ],
+                              ),
+                              border: Border.all(
+                                color: primary.withValues(alpha: 0.2),
+                              ),
+                            ),
+                            child: Center(
+                              child: page.useLogo
+                                  ? Image.asset('assets/app_logo.png', height: 96)
+                                  : Icon(
+                                      page.icon,
+                                      size: 72,
+                                      color: primary,
+                                    ),
+                            ),
                           ),
-                        const SizedBox(height: 32),
-                        Text(
-                          page.title,
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                          textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 16),
-                        Text(
-                          page.description,
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                              ),
-                          textAlign: TextAlign.center,
+                        const SizedBox(height: 32),
+                        StaggeredFadeSlide(
+                          key: ValueKey('title-$index'),
+                          index: 1,
+                          child: Text(
+                            page.title,
+                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.3,
+                                ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        StaggeredFadeSlide(
+                          key: ValueKey('desc-$index'),
+                          index: 2,
+                          child: Text(
+                            page.description,
+                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                  height: 1.45,
+                                ),
+                            textAlign: TextAlign.center,
+                          ),
                         ),
                       ],
                     ),
@@ -177,7 +210,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 height: 48,
                 child: FilledButton(
                   onPressed: _onNext,
-                  child: Text(isLastPage ? 'Get Started' : 'Next'),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: Text(
+                      isLastPage ? 'Get Started' : 'Next',
+                      key: ValueKey(isLastPage),
+                    ),
+                  ),
                 ),
               ),
             ),
