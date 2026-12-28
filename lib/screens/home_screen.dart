@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../providers/receipt_provider.dart';
 import '../providers/settings_provider.dart';
+import '../widgets/motion_widgets.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -10,13 +11,26 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Bill Split', style: TextStyle(fontWeight: FontWeight.bold)),
         centerTitle: false,
         actions: [
           IconButton(
-            icon: Icon(settings.isDarkMode ? Icons.light_mode : Icons.dark_mode),
+            icon: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              transitionBuilder: (child, anim) => RotationTransition(
+                turns: Tween<double>(begin: 0.75, end: 1.0).animate(anim),
+                child: FadeTransition(opacity: anim, child: child),
+              ),
+              child: Icon(
+                settings.isDarkMode ? Icons.light_mode : Icons.dark_mode,
+                key: ValueKey(settings.isDarkMode),
+              ),
+            ),
             onPressed: () => settings.toggleDarkMode(),
             tooltip: settings.isDarkMode ? 'Light Mode' : 'Dark Mode',
           ),
@@ -24,107 +38,165 @@ class HomeScreen extends StatelessWidget {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           child: Column(
-          children: [
-            Image.asset('assets/app_logo.png', height: 120),
-            const SizedBox(height: 16),
-            Text('Split Your Bill',
-                style: Theme.of(context).textTheme.headlineMedium),
-            const SizedBox(height: 8),
-            Text('Take a photo or upload a receipt to get started',
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+            children: [
+              StaggeredFadeSlide(
+                index: 0,
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: RadialGradient(
+                          colors: [
+                            cs.primary.withValues(alpha: isDark ? 0.25 : 0.16),
+                            cs.primary.withValues(alpha: 0.0),
+                          ],
+                        ),
+                      ),
+                      child: Image.asset('assets/app_logo.png', height: 112),
                     ),
-                textAlign: TextAlign.center),
-            const SizedBox(height: 40),
-            // Row 1: Take Photo, Upload Photo
-            Row(
-              children: [
-                Expanded(
-                  child: _ActionCard(
-                    icon: Icons.camera_alt,
-                    title: 'Take Photo',
-                    onTap: () => _processImage(context, ImageSource.camera),
-                  ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Split Your Bill',
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: -0.5,
+                          ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Take a photo or upload a receipt to get started',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _ActionCard(
-                    icon: Icons.photo_library,
-                    title: 'Upload Photo',
-                    onTap: () => _processImage(context, ImageSource.gallery),
+              ),
+              const SizedBox(height: 28),
+              // Row 1: Take Photo, Upload Photo
+              Row(
+                children: [
+                  Expanded(
+                    child: StaggeredFadeSlide(
+                      index: 1,
+                      child: _ActionCard(
+                        icon: Icons.camera_alt_rounded,
+                        title: 'Take Photo',
+                        accentColor: const Color(0xFF10B981),
+                        onTap: () => _processImage(context, ImageSource.camera),
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Row 2: Manage Profiles, Group Splits
-            Row(
-              children: [
-                Expanded(
-                  child: _ActionCard(
-                    icon: Icons.group,
-                    title: 'Manage Profiles',
-                    onTap: () => Navigator.pushNamed(context, '/profiles'),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: StaggeredFadeSlide(
+                      index: 2,
+                      child: _ActionCard(
+                        icon: Icons.photo_library_rounded,
+                        title: 'Upload Photo',
+                        accentColor: const Color(0xFF06B6D4),
+                        onTap: () => _processImage(context, ImageSource.gallery),
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _ActionCard(
-                    icon: Icons.group_work,
-                    title: 'Group Splits',
-                    onTap: () => Navigator.pushNamed(context, '/group_splits'),
+                ],
+              ),
+              const SizedBox(height: 14),
+              // Row 2: Manage Profiles, Group Splits
+              Row(
+                children: [
+                  Expanded(
+                    child: StaggeredFadeSlide(
+                      index: 3,
+                      child: _ActionCard(
+                        icon: Icons.group_rounded,
+                        title: 'Manage Profiles',
+                        accentColor: const Color(0xFF8B5CF6),
+                        onTap: () => Navigator.pushNamed(context, '/profiles'),
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Row 3: Tip Calculator, Manual Entry
-            Row(
-              children: [
-                Expanded(
-                  child: _ActionCard(
-                    icon: Icons.calculate,
-                    title: 'Tip Calculator',
-                    onTap: () => Navigator.pushNamed(context, '/tip_calculator',
-                        arguments: {'standalone': true}),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: StaggeredFadeSlide(
+                      index: 4,
+                      child: _ActionCard(
+                        icon: Icons.group_work_rounded,
+                        title: 'Group Splits',
+                        accentColor: const Color(0xFFF59E0B),
+                        onTap: () => Navigator.pushNamed(context, '/group_splits'),
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _ActionCard(
-                    icon: Icons.edit_note,
-                    title: 'Manual Entry',
-                    onTap: () {
-                      context.read<ReceiptProvider>().reset();
-                      Navigator.pushNamed(context, '/review_items');
-                    },
+                ],
+              ),
+              const SizedBox(height: 14),
+              // Row 3: Tip Calculator, Manual Entry
+              Row(
+                children: [
+                  Expanded(
+                    child: StaggeredFadeSlide(
+                      index: 5,
+                      child: _ActionCard(
+                        icon: Icons.calculate_rounded,
+                        title: 'Tip Calculator',
+                        accentColor: const Color(0xFFEC4899),
+                        onTap: () => Navigator.pushNamed(context, '/tip_calculator',
+                            arguments: {'standalone': true}),
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Row 4: Split History, Settings
-            Row(
-              children: [
-                Expanded(
-                  child: _ActionCard(
-                    icon: Icons.history,
-                    title: 'Split History',
-                    onTap: () => Navigator.pushNamed(context, '/history'),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: StaggeredFadeSlide(
+                      index: 6,
+                      child: _ActionCard(
+                        icon: Icons.edit_note_rounded,
+                        title: 'Manual Entry',
+                        accentColor: const Color(0xFF3B82F6),
+                        onTap: () {
+                          context.read<ReceiptProvider>().reset();
+                          Navigator.pushNamed(context, '/review_items');
+                        },
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _ActionCard(
-                    icon: Icons.settings,
-                    title: 'Settings',
-                    onTap: () => Navigator.pushNamed(context, '/settings'),
+                ],
+              ),
+              const SizedBox(height: 14),
+              // Row 4: Split History, Settings
+              Row(
+                children: [
+                  Expanded(
+                    child: StaggeredFadeSlide(
+                      index: 7,
+                      child: _ActionCard(
+                        icon: Icons.history_rounded,
+                        title: 'Split History',
+                        accentColor: const Color(0xFF14B8A6),
+                        onTap: () => Navigator.pushNamed(context, '/history'),
+                      ),
+                    ),
                   ),
-                ),
-              ],
-            ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: StaggeredFadeSlide(
+                      index: 8,
+                      child: _ActionCard(
+                        icon: Icons.settings_rounded,
+                        title: 'Settings',
+                        accentColor: const Color(0xFF64748B),
+                        onTap: () => Navigator.pushNamed(context, '/settings'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 16),
             ],
           ),
@@ -191,34 +263,50 @@ class HomeScreen extends StatelessWidget {
 class _ActionCard extends StatelessWidget {
   final IconData icon;
   final String title;
+  final Color accentColor;
   final VoidCallback onTap;
 
   const _ActionCard({
     required this.icon,
     required this.title,
+    required this.accentColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 2,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          height: 130,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 40, color: Theme.of(context).colorScheme.primary),
-              const SizedBox(height: 12),
-              Text(title,
-                  style: Theme.of(context).textTheme.titleMedium,
-                  textAlign: TextAlign.center),
-            ],
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return TactileMotionCard(
+      height: 124,
+      accentColor: accentColor,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      onTap: onTap,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: accentColor.withValues(alpha: isDark ? 0.2 : 0.12),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: accentColor.withValues(alpha: isDark ? 0.35 : 0.2),
+              ),
+            ),
+            child: Icon(icon, size: 26, color: accentColor),
           ),
-        ),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
     );
   }

@@ -10,9 +10,10 @@ import '../providers/history_provider.dart';
 import '../models/group_split.dart';
 import '../models/group_split_transaction.dart';
 import '../models/split_history.dart';
-import '../services/group_split_service.dart';
 import '../services/group_split_share_service.dart';
 import '../widgets/person_avatar.dart';
+import '../widgets/motion_widgets.dart';
+import '../widgets/animated_charts.dart';
 
 class GroupSplitDetailScreen extends StatefulWidget {
   const GroupSplitDetailScreen({super.key});
@@ -57,6 +58,13 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
 
     final balances = provider.getBalances();
     final settlements = provider.getSettlementPlan();
+    final totalGroupSpend = transactions.fold<double>(0, (s, t) => s + t.totalAmount);
+    final balanceEntries = members
+        .map((m) => BalanceBarEntry(
+              name: m,
+              netBalance: balances[m]?.netBalance ?? 0.0,
+            ))
+        .toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -84,24 +92,44 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Header card
-              Card(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
+              StaggeredFadeSlide(
+                index: 0,
+                child: GlowHeroCard(
                   child: Column(
                     children: [
-                      Text(groupSplit.name,
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.bold)),
+                      Text(
+                        groupSplit.name,
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
                       const SizedBox(height: 4),
                       if (profile != null)
-                        Text('Profile: ${profile.name}',
-                            style: Theme.of(context).textTheme.bodyMedium),
-                      Text('${members.length} members',
-                          style: Theme.of(context).textTheme.bodySmall),
-                      const SizedBox(height: 8),
+                        Text(
+                          'Profile: ${profile.name}  •  ${members.length} members',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                      if (transactions.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        AnimatedCountUp(
+                          value: totalGroupSpend,
+                          prefix: cs,
+                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                        ),
+                        Text(
+                          '${transactions.length} ${transactions.length == 1 ? 'expense' : 'expenses'} tracked',
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
                       Wrap(
                         spacing: 8,
                         runSpacing: 4,
@@ -119,6 +147,18 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                 ),
               ),
               const SizedBox(height: 16),
+
+              // Diverging Balance Chart
+              if (transactions.isNotEmpty && balanceEntries.isNotEmpty) ...[
+                StaggeredFadeSlide(
+                  index: 1,
+                  child: AnimatedBalanceDivergingChart(
+                    entries: balanceEntries,
+                    currencySymbol: cs,
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
 
               // Balances section
               Text('Balances',
@@ -291,17 +331,50 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                 final isReceipt =
                     txn.sourceType == TransactionSourceType.receipt;
                 return Dismissible(
-                  key: ValueKey(txn.id),
+                  key: ValueKey('txn_${txn.id}_${txn.createdAt}'),
                   direction: DismissDirection.endToStart,
                   background: Container(
+                    margin: const EdgeInsets.only(bottom: 8),
                     alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: 16),
-                    color: Theme.of(context).colorScheme.error,
-                    child: const Icon(Icons.delete, color: Colors.white),
+                    padding: const EdgeInsets.only(right: 20),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.error,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          'Delete',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(width: 8),
+                        Icon(Icons.delete_outline, color: Colors.white),
+                      ],
+                    ),
                   ),
                   onDismissed: (_) {
                     if (txn.id != null) {
+                      final deletedTxn = txn;
+                      final messenger = ScaffoldMessenger.of(context);
                       provider.deleteTransaction(txn.id!, groupSplit.id!);
+                      messenger.clearSnackBars();
+                      messenger.showSnackBar(
+                        SnackBar(
+                          behavior: SnackBarBehavior.floating,
+                          duration: const Duration(seconds: 6),
+                          content: Text('Deleted "${deletedTxn.description}"'),
+                          action: SnackBarAction(
+                            label: 'Undo',
+                            onPressed: () {
+                              provider.restoreTransaction(deletedTxn);
+                            },
+                          ),
+                        ),
+                      );
                     }
                   },
                   child: Card(

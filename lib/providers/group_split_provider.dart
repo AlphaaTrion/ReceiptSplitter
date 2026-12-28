@@ -4,6 +4,16 @@ import '../models/group_split_transaction.dart';
 import '../services/database_service.dart';
 import '../services/group_split_service.dart';
 
+class DeletedGroupSplitSnapshot {
+  final GroupSplit groupSplit;
+  final List<GroupSplitTransaction> transactions;
+
+  DeletedGroupSplitSnapshot({
+    required this.groupSplit,
+    required this.transactions,
+  });
+}
+
 class GroupSplitProvider extends ChangeNotifier {
   final DatabaseService _db = DatabaseService();
   List<GroupSplit> _groupSplits = [];
@@ -33,14 +43,61 @@ class GroupSplitProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> deleteGroupSplit(int id) async {
-    await _db.deleteGroupSplit(id);
+  Future<DeletedGroupSplitSnapshot?> deleteGroupSplit(int id) async {
+    final existing = await _db.getGroupSplit(id);
+    final transactions = existing != null
+        ? await _db.getGroupSplitTransactions(id)
+        : <GroupSplitTransaction>[];
+
     _groupSplits.removeWhere((gs) => gs.id == id);
     if (_currentGroupSplit?.id == id) {
       _currentGroupSplit = null;
       _currentTransactions = [];
     }
     notifyListeners();
+
+    await _db.deleteGroupSplit(id);
+
+    if (existing == null) return null;
+    return DeletedGroupSplitSnapshot(
+      groupSplit: existing,
+      transactions: transactions,
+    );
+  }
+
+  Future<int> restoreGroupSplit(DeletedGroupSplitSnapshot snapshot) async {
+    final restoredGs = GroupSplit(
+      name: snapshot.groupSplit.name,
+      profileId: snapshot.groupSplit.profileId,
+      createdAt: snapshot.groupSplit.createdAt,
+      updatedAt: snapshot.groupSplit.updatedAt,
+    );
+    final newId = await _db.insertGroupSplit(restoredGs);
+
+    for (final txn in snapshot.transactions) {
+      final restoredShares = txn.shares
+          .map((s) => GroupSplitTransactionShare(
+                transactionId: 0,
+                personName: s.personName,
+                owedAmount: s.owedAmount,
+                paidAmount: s.paidAmount,
+              ))
+          .toList();
+      final restoredTxn = GroupSplitTransaction(
+        groupSplitId: newId,
+        description: txn.description,
+        totalAmount: txn.totalAmount,
+        payerPersonName: txn.payerPersonName,
+        createdAt: txn.createdAt,
+        sourceType: txn.sourceType,
+        sourceId: txn.sourceId,
+        shares: restoredShares,
+      );
+      await _db.insertGroupSplitTransaction(restoredTxn);
+    }
+
+    await loadGroupSplits();
+    return newId;
   }
 
   Future<void> loadTransactions(int groupSplitId) async {
@@ -57,9 +114,33 @@ class GroupSplitProvider extends ChangeNotifier {
   }
 
   Future<void> deleteTransaction(int transactionId, int groupSplitId) async {
+    _currentTransactions.removeWhere((t) => t.id == transactionId);
+    notifyListeners();
     await _db.deleteGroupSplitTransaction(transactionId, groupSplitId);
     await loadTransactions(groupSplitId);
     await loadGroupSplits();
+  }
+
+  Future<int> restoreTransaction(GroupSplitTransaction transaction) async {
+    final restoredShares = transaction.shares
+        .map((s) => GroupSplitTransactionShare(
+              transactionId: 0,
+              personName: s.personName,
+              owedAmount: s.owedAmount,
+              paidAmount: s.paidAmount,
+            ))
+        .toList();
+    final restored = GroupSplitTransaction(
+      groupSplitId: transaction.groupSplitId,
+      description: transaction.description,
+      totalAmount: transaction.totalAmount,
+      payerPersonName: transaction.payerPersonName,
+      createdAt: transaction.createdAt,
+      sourceType: transaction.sourceType,
+      sourceId: transaction.sourceId,
+      shares: restoredShares,
+    );
+    return addTransaction(restored);
   }
 
   Map<String, PersonBalance> getBalances() {

@@ -9,6 +9,8 @@ import '../providers/settings_provider.dart';
 import '../models/split_history.dart';
 import '../models/group_split.dart';
 import '../models/group_split_transaction.dart';
+import '../widgets/motion_widgets.dart';
+import '../widgets/animated_charts.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -185,20 +187,54 @@ class _HistoryScreenState extends State<HistoryScreen> {
           Expanded(
             child: filtered.isEmpty
                 ? const Center(child: Text('No split history yet.'))
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: filtered.length,
-                    itemBuilder: (context, index) {
-                      final entry = filtered[index];
-                      return _HistoryCard(
-                        entry: entry,
-                        currencySymbol: cs,
-                        onTap: () => Navigator.pushNamed(context, '/history_detail',
-                            arguments: entry),
-                        onDelete: () {
-                          historyProvider.deleteHistory(entry.id!);
+                : Builder(
+                    builder: (context) {
+                      final chronological = List.of(filtered)
+                        ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+                      final trendPoints = chronological
+                          .map((h) => TrendPoint(
+                                label: DateFormat.MMMd().format(
+                                  DateTime.fromMillisecondsSinceEpoch(h.timestamp),
+                                ),
+                                value: h.total,
+                              ))
+                          .toList();
+                      final showChart = trendPoints.length >= 2;
+                      return ListView.builder(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        itemCount: filtered.length + (showChart ? 1 : 0),
+                        itemBuilder: (context, index) {
+                          if (showChart && index == 0) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: StaggeredFadeSlide(
+                                index: 0,
+                                child: AnimatedAreaTrendChart(
+                                  points: trendPoints,
+                                  currencySymbol: cs,
+                                  title: 'Recent Spending',
+                                  subtitle: '${filtered.length} splits',
+                                  height: 140,
+                                ),
+                              ),
+                            );
+                          }
+                          final itemIdx = showChart ? index - 1 : index;
+                          final entry = filtered[itemIdx];
+                          return StaggeredFadeSlide(
+                            index: index,
+                            child: _HistoryCard(
+                              entry: entry,
+                              currencySymbol: cs,
+                              onTap: () => Navigator.pushNamed(context, '/history_detail',
+                                  arguments: entry),
+                              onDelete: () {
+                                historyProvider.deleteHistory(entry.id!);
+                              },
+                              onAddToGroupSplit: () => _showAddToGroupSplit(context, entry),
+                            ),
+                          );
                         },
-                        onAddToGroupSplit: () => _showAddToGroupSplit(context, entry),
                       );
                     },
                   ),

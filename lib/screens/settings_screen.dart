@@ -59,7 +59,7 @@ class SettingsScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.info_outline),
                   title: const Text('About'),
-                  subtitle: const Text('Bill Split v1.2.0'),
+                  subtitle: const Text('Bill Split v1.3.0'),
                 ),
                 const Divider(height: 1),
                 const ListTile(

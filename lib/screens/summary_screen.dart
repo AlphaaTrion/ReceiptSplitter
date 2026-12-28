@@ -12,6 +12,8 @@ import '../models/receipt_item.dart';
 import '../models/group_split.dart';
 import '../models/group_split_transaction.dart';
 import '../widgets/person_avatar.dart';
+import '../widgets/motion_widgets.dart';
+import '../widgets/animated_charts.dart';
 
 class SummaryScreen extends StatefulWidget {
   const SummaryScreen({super.key});
@@ -388,6 +390,18 @@ class _SummaryScreenState extends State<SummaryScreen> {
 
     // Apply merges to split results
     final displayResults = _applyMerges(splitResults);
+    final displayEntries = displayResults.entries.toList();
+    final maxPersonTotal = displayEntries.isNotEmpty
+        ? displayEntries.map((e) => e.value.total).reduce((a, b) => a > b ? a : b)
+        : 1.0;
+    final ringSegments = List.generate(
+      displayEntries.length,
+      (i) => ChartSegment(
+        label: displayEntries[i].key,
+        value: displayEntries[i].value.total,
+        color: ChartPalette.forIndex(i),
+      ),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -402,83 +416,136 @@ class _SummaryScreenState extends State<SummaryScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Card(
-                color: Theme.of(context).colorScheme.primaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    Text(receipt.groupName,
-                        style: Theme.of(context).textTheme.titleLarge),
-                    const SizedBox(height: 8),
-                    Text('$cs${receipt.grandTotal.toStringAsFixed(2)}',
+              StaggeredFadeSlide(
+                index: 0,
+                child: GlowHeroCard(
+                  child: Column(
+                    children: [
+                      Text(
+                        receipt.groupName,
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                      const SizedBox(height: 6),
+                      AnimatedCountUp(
+                        value: receipt.grandTotal,
+                        prefix: cs,
                         style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                               fontWeight: FontWeight.bold,
-                            )),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Subtotal: $cs${receipt.subtotal.toStringAsFixed(2)} + Tax: $cs${receipt.tax.toStringAsFixed(2)} + Tip: $cs${receipt.tipAmount.toStringAsFixed(2)}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Per Person Breakdown',
-                    style: Theme.of(context).textTheme.titleMedium),
-                TextButton.icon(
-                  onPressed: () => _showMergeDialog(context, receipt),
-                  icon: const Icon(Icons.group, size: 18),
-                  label: Text(_mergedGroups.isEmpty ? 'Couples Mode' : 'Edit Merges'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            ...displayResults.entries.map((entry) {
-              final r = entry.value;
-              final isMerged = _mergedGroups.containsKey(entry.key);
-              return Card(
-                margin: const EdgeInsets.only(bottom: 8),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      PersonAvatar(name: entry.key, size: 44, fontSize: isMerged ? 10 : 18),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(entry.key,
-                                style: Theme.of(context).textTheme.titleMedium),
-                            Text(
-                              'Items: $cs${r.itemsTotal.toStringAsFixed(2)} | Tax: $cs${r.taxShare.toStringAsFixed(2)} | Tip: $cs${r.tipShare.toStringAsFixed(2)}',
-                              style: Theme.of(context).textTheme.bodySmall,
+                              letterSpacing: -0.5,
                             ),
-                            if (isMerged)
-                              Text(
-                                'Combined: ${_mergedGroups[entry.key]!.join(' + ')}',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: Theme.of(context).colorScheme.primary,
-                                    ),
-                              ),
-                          ],
-                        ),
                       ),
-                      Text('$cs${r.total.toStringAsFixed(2)}',
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: Theme.of(context).colorScheme.primary,
-                              )),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Subtotal $cs${receipt.subtotal.toStringAsFixed(2)}  •  Tax $cs${receipt.tax.toStringAsFixed(2)}  •  Tip $cs${receipt.tipAmount.toStringAsFixed(2)}',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                        textAlign: TextAlign.center,
+                      ),
                     ],
                   ),
                 ),
-              );
-            }),
+              ),
+              if (ringSegments.length >= 2) ...[
+                const SizedBox(height: 14),
+                StaggeredFadeSlide(
+                  index: 1,
+                  child: AnimatedRingChart(
+                    segments: ringSegments,
+                    currencySymbol: cs,
+                    title: 'Split Breakdown',
+                    subtitle: 'Tap a slice to see exact share',
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Per Person Breakdown',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => _showMergeDialog(context, receipt),
+                    icon: const Icon(Icons.group, size: 18),
+                    label: Text(_mergedGroups.isEmpty ? 'Couples Mode' : 'Edit Merges'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ...List.generate(displayEntries.length, (i) {
+                final entry = displayEntries[i];
+                final r = entry.value;
+                final isMerged = _mergedGroups.containsKey(entry.key);
+                final barColor = ChartPalette.forIndex(i);
+                return StaggeredFadeSlide(
+                  index: i + 2,
+                  child: Card(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              PersonAvatar(
+                                  name: entry.key, size: 44, fontSize: isMerged ? 10 : 18),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      entry.key,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium
+                                          ?.copyWith(fontWeight: FontWeight.w600),
+                                    ),
+                                    Text(
+                                      'Items $cs${r.itemsTotal.toStringAsFixed(2)}  •  Tax $cs${r.taxShare.toStringAsFixed(2)}  •  Tip $cs${r.tipShare.toStringAsFixed(2)}',
+                                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                    if (isMerged)
+                                      Text(
+                                        'Combined: ${_mergedGroups[entry.key]!.join(' + ')}',
+                                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                              color: Theme.of(context).colorScheme.primary,
+                                            ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                '$cs${r.total.toStringAsFixed(2)}',
+                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: barColor,
+                                    ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          AnimatedGlowBar(
+                            fraction: maxPersonTotal > 0 ? r.total / maxPersonTotal : 0,
+                            color: barColor,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
             const SizedBox(height: 24),
             if (!_addedToGroupSplit)
               OutlinedButton.icon(

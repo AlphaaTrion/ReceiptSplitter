@@ -9,6 +9,7 @@ import '../models/group_split.dart';
 import '../models/group_split_transaction.dart';
 import '../models/profile.dart';
 import '../services/group_split_share_service.dart';
+import '../widgets/motion_widgets.dart';
 
 class GroupSplitsListScreen extends StatefulWidget {
   const GroupSplitsListScreen({super.key});
@@ -83,17 +84,18 @@ class _GroupSplitsListScreenState extends State<GroupSplitsListScreen> {
                       .firstOrNull;
                   final dateStr = DateFormat.yMMMd()
                       .format(DateTime.fromMillisecondsSinceEpoch(gs.updatedAt));
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () {
-                        Navigator.pushNamed(context, '/group_split_detail',
-                            arguments: gs.id);
-                      },
-                      onLongPress: () => _showDeleteConfirmation(context, gs),
-                      child: Padding(
+                  return StaggeredFadeSlide(
+                    index: index,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: TactileMotionCard(
+                        accentColor: const Color(0xFFF59E0B),
                         padding: const EdgeInsets.all(16),
+                        onTap: () {
+                          Navigator.pushNamed(context, '/group_split_detail',
+                              arguments: gs.id);
+                        },
+                        onLongPress: () => _showDeleteConfirmation(context, gs),
                         child: Row(
                           children: [
                             CircleAvatar(
@@ -153,21 +155,38 @@ class _GroupSplitsListScreenState extends State<GroupSplitsListScreen> {
   }
 
   void _showDeleteConfirmation(BuildContext context, GroupSplit gs) {
+    final provider = context.read<GroupSplitProvider>();
+    final messenger = ScaffoldMessenger.of(context);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete Group Split?'),
         content: Text(
-            'Are you sure you want to delete "${gs.name}"? This will delete all transactions in this group split. This action cannot be undone.'),
+            'Are you sure you want to delete "${gs.name}" and all of its transactions?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () {
-              context.read<GroupSplitProvider>().deleteGroupSplit(gs.id!);
+            onPressed: () async {
               Navigator.pop(ctx);
+              final snapshot = await provider.deleteGroupSplit(gs.id!);
+              if (snapshot == null) return;
+              messenger.clearSnackBars();
+              messenger.showSnackBar(
+                SnackBar(
+                  behavior: SnackBarBehavior.floating,
+                  duration: const Duration(seconds: 6),
+                  content: Text('Deleted "${gs.name}"'),
+                  action: SnackBarAction(
+                    label: 'Undo',
+                    onPressed: () {
+                      provider.restoreGroupSplit(snapshot);
+                    },
+                  ),
+                ),
+              );
             },
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.error,
