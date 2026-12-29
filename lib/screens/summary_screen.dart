@@ -484,6 +484,16 @@ class _SummaryScreenState extends State<SummaryScreen> {
                 final entry = displayEntries[i];
                 final r = entry.value;
                 final isMerged = _mergedGroups.containsKey(entry.key);
+                final payer = receipt.payer;
+                final mergedIncludesPayer = isMerged &&
+                    payer != null &&
+                    _mergedGroups[entry.key]!.contains(payer);
+                final reimburseAmount = mergedIncludesPayer
+                    ? r.total - (splitResults[payer]?.total ?? 0.0)
+                    : r.total;
+                final canPayPayer = payer != null &&
+                    payer != entry.key &&
+                    reimburseAmount > 0.005;
                 final barColor = ChartPalette.forIndex(i);
                 return StaggeredFadeSlide(
                   index: i + 2,
@@ -537,9 +547,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
                                           color: barColor,
                                         ),
                                   ),
-                                  if (r.total > 0.005 &&
-                                      (receipt.payer == null ||
-                                          receipt.payer != entry.key))
+                                  if (canPayPayer)
                                     Padding(
                                       padding: const EdgeInsets.only(top: 4),
                                       child: FilledButton.tonal(
@@ -552,16 +560,13 @@ class _SummaryScreenState extends State<SummaryScreen> {
                                         ),
                                         onPressed: () => showPaymentSheet(
                                           context: context,
-                                          recipientName:
-                                              receipt.payer ?? entry.key,
-                                          amount: r.total,
+                                          recipientName: payer,
+                                          amount: reimburseAmount,
                                           currencySymbol: cs,
                                           memo: receipt.groupName,
                                         ),
                                         child: Text(
-                                          receipt.payer != null
-                                              ? 'Pay ${receipt.payer}'
-                                              : 'Pay',
+                                          'Pay $payer',
                                           style: const TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w700,
