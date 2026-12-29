@@ -11,7 +11,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS-34D399?style=for-the-badge)](#download)
 [![Offline First](https://img.shields.io/badge/100%25-Offline%20%26%20Private-6366F1?style=for-the-badge)](#features)
 
-[Download Android APK](https://github.com/AlphaaTrion/ReceiptSplitter/releases/latest) &nbsp;·&nbsp; [Live Demo](#demo) &nbsp;·&nbsp; [Screenshots](#screenshots) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Run Locally](#local-development)
+[Download Android APK](https://github.com/AlphaaTrion/ReceiptSplitter/releases/latest) &nbsp;·&nbsp; [Promo Videos](#promo-videos) &nbsp;·&nbsp; [Live Demo](#demo) &nbsp;·&nbsp; [Screenshots](#screenshots) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Run Locally](#local-development)
 
 </div>
 
@@ -20,6 +20,29 @@
 ## Overview
 
 **Bill Split** is a fast, privacy-first Flutter app for splitting restaurant bills, group trips, and shared expenses without accounts, ads, or cloud lock-in. Snap or upload a receipt to extract items with on-device OCR, tap to assign items to each person, and let Bill Split calculate proportional tax, tip, and minimal settlement payments automatically.
+
+---
+
+## Promo Videos
+
+<table>
+  <tr>
+    <td align="center" width="66%">
+      <a href="https://github.com/AlphaaTrion/ReceiptSplitter/raw/main/docs/promo/launch-trailer.mp4">
+        <img src="docs/promo/launch-trailer-thumb.jpg" alt="Watch Bill Split Launch Trailer (1080p)" width="540" />
+      </a><br />
+      <sub><b>Launch Trailer (16:9 · 1080p · 21s)</b><br />On-device OCR, tap-to-assign, animated charts, group tabs &amp; Undo · <a href="https://github.com/AlphaaTrion/ReceiptSplitter/raw/main/docs/promo/launch-trailer.mp4">Watch / Download MP4</a></sub>
+    </td>
+    <td align="center" width="34%">
+      <a href="https://github.com/AlphaaTrion/ReceiptSplitter/raw/main/docs/promo/social-reel.mp4">
+        <img src="docs/promo/social-reel-thumb.jpg" alt="Watch Bill Split Vertical Social Reel (9:16)" width="172" />
+      </a><br />
+      <sub><b>Social Reel (9:16 · 1080×1920 · 18s)</b><br />Group trips, dark mode &amp; 1-tap Undo · <a href="https://github.com/AlphaaTrion/ReceiptSplitter/raw/main/docs/promo/social-reel.mp4">Watch / Download MP4</a></sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center"><sub>Promo videos built with <a href="https://github.com/latent-spaces/brag">/brag</a> · Music by <a href="https://ende.app/en">Sascha Ende</a> (CC BY 4.0) · SFX by <a href="https://kenney.nl/">Kenney</a> (CC0)</sub></p>
 
 ---
 
