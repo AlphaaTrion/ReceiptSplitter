@@ -24,6 +24,14 @@ void main() {
         'https://cash.app/\$alice/19.99',
       );
       expect(
+        PaymentService.buildCashAppUri(
+          handle: 'alice',
+          amount: 40,
+          currencyCode: 'EUR',
+        ).toString(),
+        'https://cash.app/\$alice',
+      );
+      expect(
         PaymentService.buildCashAppUri(handle: null, amount: 10).toString(),
         'https://cash.app/',
       );
@@ -33,6 +41,14 @@ void main() {
       expect(
         PaymentService.buildPayPalUri(handle: 'bobpay', amount: 80).toString(),
         'https://www.paypal.com/paypalme/bobpay/80.00',
+      );
+      expect(
+        PaymentService.buildPayPalUri(
+          handle: 'bobpay',
+          amount: 40,
+          currencyCode: 'EUR',
+        ).toString(),
+        'https://www.paypal.com/paypalme/bobpay/40.00EUR',
       );
       expect(
         PaymentService.buildPayPalUri(

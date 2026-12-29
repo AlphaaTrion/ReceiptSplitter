@@ -119,23 +119,38 @@ class PaymentService {
   }
 
   /// Build the Cash App App Link / Universal Link.
-  /// Pre-fills recipient and exact amount when a $cashtag is provided.
-  static Uri buildCashAppUri({String? handle, required double amount}) {
+  /// Pre-fills recipient and exact amount for USD splits; omits the amount for
+  /// non-USD currencies so Cash App does not misinterpret it as USD.
+  static Uri buildCashAppUri({
+    String? handle,
+    required double amount,
+    String currencyCode = 'USD',
+  }) {
+    final code = currencyCode.replaceAll('_', '').toUpperCase();
     final formattedAmount = amount.toStringAsFixed(2);
     final tag = handle != null ? formatCashTag(handle) : '';
     if (tag.isNotEmpty) {
-      return Uri.parse('https://cash.app/$tag/$formattedAmount');
+      if (code == 'USD') {
+        return Uri.parse('https://cash.app/$tag/$formattedAmount');
+      }
+      return Uri.parse('https://cash.app/$tag');
     }
     return Uri.parse('https://cash.app/');
   }
 
   /// Build the PayPal.Me deep link.
-  /// Pre-fills recipient and exact amount when a PayPal.Me username is provided.
-  static Uri buildPayPalUri({String? handle, required double amount}) {
+  /// Pre-fills recipient, exact amount, and ISO currency code for non-USD splits.
+  static Uri buildPayPalUri({
+    String? handle,
+    required double amount,
+    String currencyCode = 'USD',
+  }) {
+    final code = currencyCode.replaceAll('_', '').toUpperCase();
     final formattedAmount = amount.toStringAsFixed(2);
     final user = handle != null ? cleanPayPalHandle(handle) : '';
     if (user.isNotEmpty) {
-      return Uri.parse('https://www.paypal.com/paypalme/$user/$formattedAmount');
+      final suffix = code == 'USD' ? formattedAmount : '$formattedAmount$code';
+      return Uri.parse('https://www.paypal.com/paypalme/$user/$suffix');
     }
     return Uri.parse('https://www.paypal.com/myaccount/transfer/homepage');
   }
@@ -165,10 +180,12 @@ class PaymentService {
     required String recipientName,
     required double amount,
     required String currencySymbol,
+    String currencyCode = 'USD',
     PersonPaymentHandles? handles,
     String? memo,
   }) async {
     final handle = handles?.handleFor(app);
+    final normalizedCode = currencyCode.replaceAll('_', '').toUpperCase();
 
     if (app == PaymentApp.zelle) {
       final copyText = buildZelleCopyText(
@@ -190,13 +207,28 @@ class PaymentService {
     }
 
     final uri = switch (app) {
-      PaymentApp.cashApp => buildCashAppUri(handle: handle, amount: amount),
-      PaymentApp.paypal => buildPayPalUri(handle: handle, amount: amount),
+      PaymentApp.cashApp => buildCashAppUri(
+          handle: handle,
+          amount: amount,
+          currencyCode: normalizedCode,
+        ),
+      PaymentApp.paypal => buildPayPalUri(
+          handle: handle,
+          amount: amount,
+          currencyCode: normalizedCode,
+        ),
       PaymentApp.zelle => buildZelleDirectoryUri(),
     };
 
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (launched) {
+      if (app == PaymentApp.cashApp && normalizedCode != 'USD') {
+        return PaymentLaunchResult(
+          launched: true,
+          message:
+              'Opening Cash App (enter $currencySymbol${amount.toStringAsFixed(2)} — Cash App links only pre-fill USD)',
+        );
+      }
       return PaymentLaunchResult(
         launched: true,
         message: 'Opening ${app.displayName} for $currencySymbol${amount.toStringAsFixed(2)}',

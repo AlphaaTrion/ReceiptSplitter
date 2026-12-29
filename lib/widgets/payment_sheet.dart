@@ -89,6 +89,7 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
       recipientName: widget.recipientName,
       amount: widget.amount,
       currencySymbol: widget.currencySymbol,
+      currencyCode: settings.currency.name.replaceAll('_', ''),
       handles: handles,
       memo: widget.memo,
     );
