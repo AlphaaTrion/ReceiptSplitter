@@ -1,0 +1,793 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
+import 'package:image_picker/image_picker.dart';
+import '../providers/group_split_provider.dart';
+import '../providers/profile_provider.dart';
+import '../providers/settings_provider.dart';
+import '../providers/receipt_provider.dart';
+import '../providers/history_provider.dart';
+import '../models/group_split.dart';
+import '../models/group_split_transaction.dart';
+import '../models/split_history.dart';
+import '../services/group_split_share_service.dart';
+import '../widgets/person_avatar.dart';
+import '../widgets/motion_widgets.dart';
+import '../widgets/animated_charts.dart';
+
+class GroupSplitDetailScreen extends StatefulWidget {
+  const GroupSplitDetailScreen({super.key});
+
+  @override
+  State<GroupSplitDetailScreen> createState() => _GroupSplitDetailScreenState();
+}
+
+class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
+  int? _groupSplitId;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is int && _groupSplitId != args) {
+      _groupSplitId = args;
+      context.read<GroupSplitProvider>().loadTransactions(args);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<GroupSplitProvider>();
+    final cs = context.watch<SettingsProvider>().currencySymbol;
+    final groupSplit = provider.currentGroupSplit;
+    final transactions = provider.currentTransactions;
+
+    if (groupSplit == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Group Split')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final profile = context
+        .watch<ProfileProvider>()
+        .profiles
+        .where((p) => p.id == groupSplit.profileId)
+        .firstOrNull;
+    final members = profile?.members ?? [];
+
+    final balances = provider.getBalances();
+    final settlements = provider.getSettlementPlan();
+    final totalGroupSpend = transactions.fold<double>(0, (s, t) => s + t.totalAmount);
+    final balanceEntries = members
+        .map((m) => BalanceBarEntry(
+              name: m,
+              netBalance: balances[m]?.netBalance ?? 0.0,
+            ))
+        .toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(groupSplit.name),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.share),
+            onPressed: () => _showShareExportOptions(context, groupSplit, transactions, members, profile?.name ?? 'Unknown', cs),
+            tooltip: 'Share / Export',
+          ),
+          IconButton(
+            icon: const Icon(Icons.edit),
+            onPressed: () {
+              Navigator.pushNamed(context, '/group_split_create',
+                  arguments: groupSplit);
+            },
+            tooltip: 'Edit',
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Header card
+              StaggeredFadeSlide(
+                index: 0,
+                child: GlowHeroCard(
+                  child: Column(
+                    children: [
+                      Text(
+                        groupSplit.name,
+                        style: Theme.of(context)
+                            .textTheme
+                            .headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 4),
+                      if (profile != null)
+                        Text(
+                          'Profile: ${profile.name}  •  ${members.length} members',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                      if (transactions.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        AnimatedCountUp(
+                          value: totalGroupSpend,
+                          prefix: cs,
+                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                        ),
+                        Text(
+                          '${transactions.length} ${transactions.length == 1 ? 'expense' : 'expenses'} tracked',
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        alignment: WrapAlignment.center,
+                        children: members.map((m) {
+                          return Chip(
+                            avatar: PersonAvatar(name: m, size: 24, fontSize: 10),
+                            label: Text(m),
+                            visualDensity: VisualDensity.compact,
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Diverging Balance Chart
+              if (transactions.isNotEmpty && balanceEntries.isNotEmpty) ...[
+                StaggeredFadeSlide(
+                  index: 1,
+                  child: AnimatedBalanceDivergingChart(
+                    entries: balanceEntries,
+                    currencySymbol: cs,
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // Balances section
+              Text('Balances',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              if (transactions.isEmpty)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      children: [
+                        Icon(Icons.receipt_long_outlined,
+                            size: 48,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant
+                                .withOpacity(0.5)),
+                        const SizedBox(height: 8),
+                        const Text('No expenses yet'),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Add a transaction or add from a receipt split.',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                ...members.map((member) {
+                  final balance = balances[member];
+                  final net = balance?.netBalance ?? 0;
+                  final paid = balance?.totalPaid ?? 0;
+                  final owed = balance?.totalOwed ?? 0;
+                  final isPositive = net > 0.005;
+                  final isNegative = net < -0.005;
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          PersonAvatar(name: member, size: 40, fontSize: 16),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(member,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.bold)),
+                                Text(
+                                  'Paid: $cs${paid.toStringAsFixed(2)} | Owes: $cs${owed.toStringAsFixed(2)}',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                '${isPositive ? '+' : ''}$cs${net.toStringAsFixed(2)}',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: isPositive
+                                          ? Colors.green
+                                          : isNegative
+                                              ? Colors.red
+                                              : null,
+                                    ),
+                              ),
+                              Text(
+                                isPositive
+                                    ? 'is owed'
+                                    : isNegative
+                                        ? 'owes'
+                                        : 'settled',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+
+              // Who Owes Who section
+              if (settlements.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text('Who Owes Who',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Card(
+                  color: Theme.of(context).colorScheme.tertiaryContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      children: settlements.map((s) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(
+                            children: [
+                              PersonAvatar(
+                                  name: s.fromPerson, size: 32, fontSize: 12),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: RichText(
+                                  text: TextSpan(
+                                    style: Theme.of(context).textTheme.bodyMedium,
+                                    children: [
+                                      TextSpan(
+                                          text: s.fromPerson,
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.bold)),
+                                      const TextSpan(text: ' pays '),
+                                      TextSpan(
+                                          text: s.toPerson,
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.bold)),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              Text('$cs${s.amount.toStringAsFixed(2)}',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ),
+              ],
+
+              // Transactions section
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Transactions',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold)),
+                  Text('${transactions.length} total',
+                      style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ...transactions.map((txn) {
+                final dateStr = DateFormat.yMMMd()
+                    .format(DateTime.fromMillisecondsSinceEpoch(txn.createdAt));
+                final isReceipt =
+                    txn.sourceType == TransactionSourceType.receipt;
+                return Dismissible(
+                  key: ValueKey('txn_${txn.id}_${txn.createdAt}'),
+                  direction: DismissDirection.endToStart,
+                  background: Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.only(right: 20),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.error,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          'Delete',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(width: 8),
+                        Icon(Icons.delete_outline, color: Colors.white),
+                      ],
+                    ),
+                  ),
+                  onDismissed: (_) {
+                    if (txn.id != null) {
+                      final deletedTxn = txn;
+                      final messenger = ScaffoldMessenger.of(context);
+                      provider.deleteTransaction(txn.id!, groupSplit.id!);
+                      messenger.clearSnackBars();
+                      messenger.showSnackBar(
+                        SnackBar(
+                          behavior: SnackBarBehavior.floating,
+                          duration: const Duration(seconds: 6),
+                          content: Text('Deleted "${deletedTxn.description}"'),
+                          action: SnackBarAction(
+                            label: 'Undo',
+                            onPressed: () {
+                              provider.restoreTransaction(deletedTxn);
+                            },
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                  child: Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                isReceipt
+                                    ? Icons.receipt_long
+                                    : Icons.edit_note,
+                                size: 20,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(txn.description,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(
+                                            fontWeight: FontWeight.bold)),
+                              ),
+                              Text('$cs${txn.totalAmount.toStringAsFixed(2)}',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall
+                                      ?.copyWith(fontWeight: FontWeight.bold)),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Paid by ${txn.payerPersonName} | $dateStr',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          if (txn.shares.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Wrap(
+                              spacing: 4,
+                              runSpacing: 2,
+                              children: txn.shares.map((share) {
+                                return Chip(
+                                  avatar: PersonAvatar(
+                                      name: share.personName,
+                                      size: 20,
+                                      fontSize: 8),
+                                  label: Text(
+                                      '${share.personName}: $cs${share.owedAmount.toStringAsFixed(2)}'),
+                                  visualDensity: VisualDensity.compact,
+                                  labelStyle:
+                                      Theme.of(context).textTheme.bodySmall,
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+
+              const SizedBox(height: 80), // Space for FAB
+            ],
+          ),
+        ),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showAddOptions(context, groupSplit),
+        icon: const Icon(Icons.add),
+        label: const Text('Add Transaction'),
+      ),
+    );
+  }
+
+  void _showAddOptions(BuildContext context, GroupSplit groupSplit) {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_note),
+              title: const Text('Manual Entry'),
+              subtitle: const Text('Add a transaction manually'),
+              onTap: () {
+                Navigator.pop(ctx);
+                Navigator.pushNamed(context, '/group_split_add_transaction',
+                    arguments: groupSplit.id);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.receipt_long),
+              title: const Text('From Receipt'),
+              subtitle: const Text('Take or upload a photo of a receipt'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _showCameraOrGalleryPicker(context, groupSplit);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.history),
+              title: const Text('From History'),
+              subtitle: const Text('Add a past split to this group'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _showFromHistory(context, groupSplit);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showCameraOrGalleryPicker(BuildContext context, GroupSplit groupSplit) {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Take Photo'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _processImageForGroup(context, groupSplit, ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Upload from Gallery'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _processImageForGroup(context, groupSplit, ImageSource.gallery);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _processImageForGroup(BuildContext context, GroupSplit groupSplit, ImageSource source) async {
+    final receiptProvider = context.read<ReceiptProvider>();
+    receiptProvider.reset();
+    await receiptProvider.processImage(source);
+    if (!context.mounted) return;
+
+    if (receiptProvider.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(receiptProvider.errorMessage!)),
+      );
+    } else if (receiptProvider.items.isEmpty && receiptProvider.tax == 0 && receiptProvider.receiptImagePath != null) {
+      // Unrecognized - show error dialog
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Receipt Not Recognized'),
+          content: const Text('We could not extract items from this photo. What would you like to do?'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _showCameraOrGalleryPicker(context, groupSplit);
+              },
+              child: const Text('Try Another Photo'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                Navigator.pushNamed(context, '/group_split_add_transaction',
+                    arguments: groupSplit.id);
+              },
+              child: const Text('Manual Entry'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+          ],
+        ),
+      );
+    } else {
+      // Store the target group split ID so summary screen can pre-fill it
+      // Navigate to the normal receipt flow; user can Add to Group Split from summary
+      final profile = context
+          .read<ProfileProvider>()
+          .profiles
+          .where((p) => p.id == groupSplit.profileId)
+          .firstOrNull;
+      if (profile != null) {
+        receiptProvider.setPeople(profile.members);
+        receiptProvider.setGroupName(profile.name);
+      }
+      Navigator.pushNamed(context, '/review_items');
+    }
+  }
+
+  void _showFromHistory(BuildContext context, GroupSplit groupSplit) {
+    final historyProvider = context.read<HistoryProvider>();
+    final profile = context
+        .read<ProfileProvider>()
+        .profiles
+        .where((p) => p.id == groupSplit.profileId)
+        .firstOrNull;
+
+    // Filter history for entries with the same group name as the profile
+    final relatedHistory = profile != null
+        ? historyProvider.history
+            .where((h) => h.groupName == profile.name)
+            .toList()
+        : <SplitHistory>[];
+
+    // If no related history, show full history
+    final historyToShow = relatedHistory.isNotEmpty
+        ? relatedHistory
+        : historyProvider.history;
+    final hasFilter = relatedHistory.isNotEmpty;
+
+    if (historyToShow.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No split history found.')),
+      );
+      return;
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.6,
+        minChildSize: 0.4,
+        maxChildSize: 0.9,
+        expand: false,
+        builder: (_, scrollController) => Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          hasFilter
+                              ? 'History for ${profile!.name}'
+                              : 'All Split History',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleLarge
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        if (hasFilter)
+                          Text(
+                            'Showing ${relatedHistory.length} matching splits',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: ListView.builder(
+                controller: scrollController,
+                padding: const EdgeInsets.all(16),
+                itemCount: historyToShow.length,
+                itemBuilder: (_, index) {
+                  final entry = historyToShow[index];
+                  final cs = context.read<SettingsProvider>().currencySymbol;
+                  final date = DateTime.fromMillisecondsSinceEpoch(entry.timestamp);
+                  final dateStr = DateFormat('MMM d, y').format(date);
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      title: Text(entry.groupName),
+                      subtitle: Text('$dateStr · ${entry.members.length} people'),
+                      trailing: Text(
+                        '$cs${entry.total.toStringAsFixed(2)}',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _addHistoryToGroup(context, groupSplit, entry);
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _addHistoryToGroup(BuildContext context, GroupSplit groupSplit, SplitHistory entry) async {
+    final groupSplitProvider = context.read<GroupSplitProvider>();
+    final profile = context
+        .read<ProfileProvider>()
+        .profiles
+        .where((p) => p.id == groupSplit.profileId)
+        .firstOrNull;
+    final members = profile?.members ?? entry.members;
+
+    // Build shares from history personTotals
+    // We don't know who paid from history, so default to first member
+    final payer = members.isNotEmpty ? members.first : entry.members.first;
+    final shares = <GroupSplitTransactionShare>[];
+    for (final m in members) {
+      final owed = entry.personTotals[m] ?? 0;
+      shares.add(GroupSplitTransactionShare(
+        transactionId: 0,
+        personName: m,
+        owedAmount: owed,
+        paidAmount: m == payer ? entry.total : 0,
+      ));
+    }
+
+    final transaction = GroupSplitTransaction(
+      groupSplitId: groupSplit.id!,
+      description: entry.groupName,
+      totalAmount: entry.total,
+      payerPersonName: payer,
+      sourceType: TransactionSourceType.receipt,
+      sourceId: entry.id,
+      shares: shares,
+    );
+
+    await groupSplitProvider.addTransaction(transaction);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Added "${entry.groupName}" to ${groupSplit.name}!')),
+    );
+  }
+
+  void _showShareExportOptions(
+    BuildContext context,
+    GroupSplit groupSplit,
+    List<GroupSplitTransaction> transactions,
+    List<String> members,
+    String profileName,
+    String currencySymbol,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf),
+              title: const Text('Share as PDF'),
+              subtitle: const Text('Send a formatted summary with balances'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                try {
+                  await GroupSplitShareService.sharePdf(
+                    groupSplit: groupSplit,
+                    transactions: transactions,
+                    members: members,
+                    profileName: profileName,
+                    currencySymbol: currencySymbol,
+                  );
+                } catch (e) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error sharing PDF: $e')),
+                  );
+                }
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.upload_file),
+              title: const Text('Export Group Split'),
+              subtitle: const Text('Export data for another user to import'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                try {
+                  await GroupSplitShareService.exportGroupSplit(
+                    groupSplit: groupSplit,
+                    transactions: transactions,
+                    members: members,
+                    profileName: profileName,
+                  );
+                } catch (e) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error exporting: $e')),
+                  );
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
