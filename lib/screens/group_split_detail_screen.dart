@@ -14,6 +14,7 @@ import '../services/group_split_share_service.dart';
 import '../widgets/person_avatar.dart';
 import '../widgets/motion_widgets.dart';
 import '../widgets/animated_charts.dart';
+import '../widgets/payment_sheet.dart';
 
 class GroupSplitDetailScreen extends StatefulWidget {
   const GroupSplitDetailScreen({super.key});
@@ -301,6 +302,27 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                                       .textTheme
                                       .titleMedium
                                       ?.copyWith(fontWeight: FontWeight.bold)),
+                              const SizedBox(width: 8),
+                              FilledButton.tonal(
+                                style: FilledButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 6),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                onPressed: () => showPaymentSheet(
+                                  context: context,
+                                  recipientName: s.toPerson,
+                                  amount: s.amount,
+                                  currencySymbol: cs,
+                                  memo: groupSplit.name,
+                                ),
+                                child: const Text('Pay',
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13)),
+                              ),
                             ],
                           ),
                         );
@@ -736,56 +758,199 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
     String profileName,
     String currencySymbol,
   ) {
+    final paymentHandles = context.read<SettingsProvider>().allPaymentHandles;
+    final cs = Theme.of(context).colorScheme;
+
     showModalBottomSheet(
       context: context,
+      showDragHandle: true,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.picture_as_pdf),
-              title: const Text('Share as PDF'),
-              subtitle: const Text('Send a formatted summary with balances'),
-              onTap: () async {
-                Navigator.pop(ctx);
-                try {
-                  await GroupSplitShareService.sharePdf(
-                    groupSplit: groupSplit,
-                    transactions: transactions,
-                    members: members,
-                    profileName: profileName,
-                    currencySymbol: currencySymbol,
-                  );
-                } catch (e) {
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error sharing PDF: $e')),
-                  );
-                }
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.upload_file),
-              title: const Text('Export Group Split'),
-              subtitle: const Text('Export data for another user to import'),
-              onTap: () async {
-                Navigator.pop(ctx);
-                try {
-                  await GroupSplitShareService.exportGroupSplit(
-                    groupSplit: groupSplit,
-                    transactions: transactions,
-                    members: members,
-                    profileName: profileName,
-                  );
-                } catch (e) {
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error exporting: $e')),
-                  );
-                }
-              },
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Share & Export',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+              const SizedBox(height: 12),
+              TactileMotionCard(
+                accentColor: const Color(0xFF10B981),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  try {
+                    await GroupSplitShareService.sharePdf(
+                      groupSplit: groupSplit,
+                      transactions: transactions,
+                      members: members,
+                      profileName: profileName,
+                      currencySymbol: currencySymbol,
+                      paymentHandles: paymentHandles,
+                    );
+                  } catch (e) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Error sharing PDF: $e')),
+                    );
+                  }
+                },
+                child: Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981).withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.picture_as_pdf,
+                          color: Color(0xFF10B981)),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Share PDF Report',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700)),
+                          Text(
+                            'Branded summary with balance bars, settlements & ledger',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: cs.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              TactileMotionCard(
+                accentColor: const Color(0xFF06B6D4),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  try {
+                    await GroupSplitShareService.shareFormattedText(
+                      groupSplit: groupSplit,
+                      transactions: transactions,
+                      members: members,
+                      profileName: profileName,
+                      currencySymbol: currencySymbol,
+                      paymentHandles: paymentHandles,
+                    );
+                  } catch (e) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Error sharing summary: $e')),
+                    );
+                  }
+                },
+                child: Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF06B6D4).withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.chat_bubble_outline,
+                          color: Color(0xFF06B6D4)),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Share Chat Summary',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700)),
+                          Text(
+                            'Clean formatted text for group chats with payment handles',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: cs.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              TactileMotionCard(
+                accentColor: const Color(0xFF8B5CF6),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  try {
+                    await GroupSplitShareService.exportGroupSplit(
+                      groupSplit: groupSplit,
+                      transactions: transactions,
+                      members: members,
+                      profileName: profileName,
+                    );
+                  } catch (e) {
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Error exporting: $e')),
+                    );
+                  }
+                },
+                child: Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF8B5CF6).withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.upload_file,
+                          color: Color(0xFF8B5CF6)),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Export Backup (.billsplit)',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700)),
+                          Text(
+                            'Shareable file another friend can import into Bill Split',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: cs.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

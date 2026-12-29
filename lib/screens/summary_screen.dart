@@ -14,6 +14,7 @@ import '../models/group_split_transaction.dart';
 import '../widgets/person_avatar.dart';
 import '../widgets/motion_widgets.dart';
 import '../widgets/animated_charts.dart';
+import '../widgets/payment_sheet.dart';
 
 class SummaryScreen extends StatefulWidget {
   const SummaryScreen({super.key});
@@ -526,12 +527,49 @@ class _SummaryScreenState extends State<SummaryScreen> {
                                   ],
                                 ),
                               ),
-                              Text(
-                                '$cs${r.total.toStringAsFixed(2)}',
-                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: barColor,
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    '$cs${r.total.toStringAsFixed(2)}',
+                                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: barColor,
+                                        ),
+                                  ),
+                                  if (r.total > 0.005 &&
+                                      (receipt.payer == null ||
+                                          receipt.payer != entry.key))
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 4),
+                                      child: FilledButton.tonal(
+                                        style: FilledButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 10, vertical: 4),
+                                          minimumSize: Size.zero,
+                                          tapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                        onPressed: () => showPaymentSheet(
+                                          context: context,
+                                          recipientName:
+                                              receipt.payer ?? entry.key,
+                                          amount: r.total,
+                                          currencySymbol: cs,
+                                          memo: receipt.groupName,
+                                        ),
+                                        child: Text(
+                                          receipt.payer != null
+                                              ? 'Pay ${receipt.payer}'
+                                              : 'Pay',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
                                     ),
+                                ],
                               ),
                             ],
                           ),

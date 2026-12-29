@@ -1,0 +1,166 @@
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:bill_split/models/group_split.dart';
+import 'package:bill_split/models/group_split_transaction.dart';
+import 'package:bill_split/services/group_split_share_service.dart';
+import 'package:bill_split/services/payment_service.dart';
+
+void main() {
+  group('PaymentService URL & Zelle builders', () {
+    test('buildCashAppUri normalizes cashtags and includes amount', () {
+      expect(
+        PaymentService.buildCashAppUri(handle: 'alice', amount: 42.5).toString(),
+        'https://cash.app/\$alice/42.50',
+      );
+      expect(
+        PaymentService.buildCashAppUri(handle: '\$alice', amount: 12).toString(),
+        'https://cash.app/\$alice/12.00',
+      );
+      expect(
+        PaymentService.buildCashAppUri(
+          handle: 'https://cash.app/\$alice',
+          amount: 19.99,
+        ).toString(),
+        'https://cash.app/\$alice/19.99',
+      );
+      expect(
+        PaymentService.buildCashAppUri(handle: null, amount: 10).toString(),
+        'https://cash.app/',
+      );
+    });
+
+    test('buildPayPalUri normalizes handles and includes amount', () {
+      expect(
+        PaymentService.buildPayPalUri(handle: 'bobpay', amount: 80).toString(),
+        'https://www.paypal.com/paypalme/bobpay/80.00',
+      );
+      expect(
+        PaymentService.buildPayPalUri(
+          handle: 'https://paypal.me/bobpay/25',
+          amount: 33.4,
+        ).toString(),
+        'https://www.paypal.com/paypalme/bobpay/33.40',
+      );
+      expect(
+        PaymentService.buildPayPalUri(handle: '', amount: 15).toString(),
+        'https://www.paypal.com/myaccount/transfer/homepage',
+      );
+    });
+
+    test('buildZelleCopyText formats recipient, amount, and optional memo', () {
+      expect(
+        PaymentService.buildZelleCopyText(
+          recipientName: 'Alice',
+          handle: 'alice@example.com',
+          amount: 55.25,
+          currencySymbol: '\$',
+          memo: 'Lake Tahoe Trip',
+        ),
+        'alice@example.com — \$55.25 (Lake Tahoe Trip)',
+      );
+      expect(
+        PaymentService.buildZelleCopyText(
+          recipientName: 'Alice',
+          amount: 10,
+          currencySymbol: '\$',
+        ),
+        'Alice — \$10.00',
+      );
+    });
+
+    test('PersonPaymentHandles serializes and formats summary', () {
+      const handles = PersonPaymentHandles(
+        cashApp: 'alice',
+        paypal: '@alicepay',
+        zelle: 'alice@example.com',
+      );
+      final roundTrip = PersonPaymentHandles.fromJson(handles.toJson());
+      expect(roundTrip.cashApp, 'alice');
+      expect(roundTrip.paypal, '@alicepay');
+      expect(roundTrip.zelle, 'alice@example.com');
+      expect(
+        roundTrip.formattedSummary(),
+        'Cash App: \$alice  •  PayPal: alicepay  •  Zelle: alice@example.com',
+      );
+    });
+  });
+
+  group('GroupSplitShareService enhanced exports', () {
+    final groupSplit = GroupSplit(
+      id: 1,
+      name: 'Lake Tahoe Trip',
+      profileId: 1,
+      createdAt: DateTime(2026, 12, 20).millisecondsSinceEpoch,
+    );
+    const members = ['Alice', 'Bob', 'Charlie'];
+    final transactions = [
+      GroupSplitTransaction(
+        id: 1,
+        groupSplitId: 1,
+        description: 'Cabin Rental',
+        totalAmount: 300.0,
+        payerPersonName: 'Alice',
+        createdAt: DateTime(2026, 12, 20).millisecondsSinceEpoch,
+        sourceType: TransactionSourceType.manual,
+        shares: [
+          GroupSplitTransactionShare(
+            transactionId: 1,
+            personName: 'Alice',
+            owedAmount: 100.0,
+            paidAmount: 300.0,
+          ),
+          GroupSplitTransactionShare(
+            transactionId: 1,
+            personName: 'Bob',
+            owedAmount: 100.0,
+            paidAmount: 0.0,
+          ),
+          GroupSplitTransactionShare(
+            transactionId: 1,
+            personName: 'Charlie',
+            owedAmount: 100.0,
+            paidAmount: 0.0,
+          ),
+        ],
+      ),
+    ];
+    final paymentHandles = {
+      'alice': const PersonPaymentHandles(
+        cashApp: '\$alice',
+        zelle: 'alice@example.com',
+      ),
+    };
+
+    test('buildFormattedText includes totals, settlements, handles, and balances', () {
+      final text = GroupSplitShareService.buildFormattedText(
+        groupSplit: groupSplit,
+        transactions: transactions,
+        members: members,
+        profileName: 'Weekend Crew',
+        currencySymbol: '\$',
+        paymentHandles: paymentHandles,
+      );
+
+      expect(text, contains('Lake Tahoe Trip — Bill Split Summary'));
+      expect(text, contains('Total Spent: \$300.00'));
+      expect(text, contains('How to Settle Up:'));
+      expect(text, contains('Bob pays Alice \$100.00'));
+      expect(text, contains('Cash App: \$alice  •  Zelle: alice@example.com'));
+      expect(text, contains('• Alice: +\$200.00'));
+    });
+
+    test('buildPdfBytes generates a valid PDF document', () async {
+      final bytes = await GroupSplitShareService.buildPdfBytes(
+        groupSplit: groupSplit,
+        transactions: transactions,
+        members: members,
+        profileName: 'Weekend Crew',
+        currencySymbol: '\$',
+        paymentHandles: paymentHandles,
+      );
+
+      expect(bytes.length, greaterThan(1000));
+      expect(ascii.decode(bytes.sublist(0, 5)), '%PDF-');
+    });
+  });
+}

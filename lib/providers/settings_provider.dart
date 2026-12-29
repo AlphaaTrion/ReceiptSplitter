@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/currency.dart';
+import '../services/payment_service.dart';
 
 class SettingsProvider extends ChangeNotifier {
   Currency _currency = Currency.USD;
@@ -8,6 +10,8 @@ class SettingsProvider extends ChangeNotifier {
   bool _isDarkMode = false;
   bool _hasSeenOnboarding = false;
   bool _settingsLoaded = false;
+  PaymentApp _defaultPaymentApp = PaymentApp.cashApp;
+  Map<String, PersonPaymentHandles> _paymentHandles = {};
 
   Currency get currency => _currency;
   String get currencySymbol => _currency.symbol;
@@ -15,6 +19,15 @@ class SettingsProvider extends ChangeNotifier {
   bool get isDarkMode => _isDarkMode;
   bool get hasSeenOnboarding => _hasSeenOnboarding;
   bool get settingsLoaded => _settingsLoaded;
+  PaymentApp get defaultPaymentApp => _defaultPaymentApp;
+  Map<String, PersonPaymentHandles> get allPaymentHandles =>
+      Map.unmodifiable(_paymentHandles);
+
+  String _normalizeKey(String personName) => personName.trim().toLowerCase();
+
+  PersonPaymentHandles? getPaymentHandles(String personName) {
+    return _paymentHandles[_normalizeKey(personName)];
+  }
 
   Future<void> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
@@ -23,6 +36,23 @@ class SettingsProvider extends ChangeNotifier {
     _defaultTipPercentage = prefs.getDouble('default_tip_percentage') ?? 18.0;
     _isDarkMode = prefs.getBool('dark_mode') ?? false;
     _hasSeenOnboarding = prefs.getBool('has_seen_onboarding') ?? false;
+    _defaultPaymentApp = PaymentApp.fromId(prefs.getString('default_payment_app'));
+
+    final handlesJson = prefs.getString('payment_handles');
+    if (handlesJson != null && handlesJson.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(handlesJson) as Map<String, dynamic>;
+        _paymentHandles = decoded.map(
+          (k, v) => MapEntry(
+            k.toLowerCase(),
+            PersonPaymentHandles.fromJson(v as Map<String, dynamic>),
+          ),
+        );
+      } catch (_) {
+        _paymentHandles = {};
+      }
+    }
+
     _settingsLoaded = true;
     notifyListeners();
   }
@@ -49,6 +79,32 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   void toggleDarkMode() => setDarkMode(!_isDarkMode);
+
+  Future<void> setDefaultPaymentApp(PaymentApp app) async {
+    _defaultPaymentApp = app;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('default_payment_app', app.id);
+    notifyListeners();
+  }
+
+  Future<void> setPaymentHandles(
+    String personName,
+    PersonPaymentHandles handles,
+  ) async {
+    final key = _normalizeKey(personName);
+    if (key.isEmpty) return;
+    if (handles.isEmpty) {
+      _paymentHandles.remove(key);
+    } else {
+      _paymentHandles[key] = handles;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final encoded = jsonEncode(
+      _paymentHandles.map((k, v) => MapEntry(k, v.toJson())),
+    );
+    await prefs.setString('payment_handles', encoded);
+    notifyListeners();
+  }
 
   Future<void> completeOnboarding() async {
     _hasSeenOnboarding = true;

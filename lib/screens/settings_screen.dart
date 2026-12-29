@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/settings_provider.dart';
 import '../models/currency.dart';
+import '../services/payment_service.dart';
 import '../widgets/motion_widgets.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -136,6 +137,44 @@ class SettingsScreen extends StatelessWidget {
                       value: settings.isDarkMode,
                       onChanged: (val) => settings.setDarkMode(val),
                     ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            StaggeredFadeSlide(
+              index: 4,
+              child: TactileMotionCard(
+                accentColor: settings.defaultPaymentApp.brandColor,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                onTap: () => _showPaymentAppPicker(context, settings),
+                child: Row(
+                  children: [
+                    _iconBadge(
+                      settings.defaultPaymentApp.icon,
+                      settings.defaultPaymentApp.brandColor,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Default Payment App',
+                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  )),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${settings.defaultPaymentApp.displayName}  •  Cash App, PayPal, Zelle',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
                   ],
                 ),
               ),
@@ -291,6 +330,84 @@ class SettingsScreen extends StatelessWidget {
             child: const Text('Save'),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showPaymentAppPicker(BuildContext context, SettingsProvider settings) {
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Default Payment App',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Highlighted first when tapping Pay on splits and settlements.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+              const SizedBox(height: 14),
+              ...PaymentApp.values.map((app) {
+                final selected = settings.defaultPaymentApp == app;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: TactileMotionCard(
+                    accentColor: app.brandColor,
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    onTap: () {
+                      settings.setDefaultPaymentApp(app);
+                      Navigator.pop(ctx);
+                    },
+                    child: Row(
+                      children: [
+                        _iconBadge(app.icon, app.brandColor),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                app.displayName,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              Text(
+                                app == PaymentApp.zelle
+                                    ? 'Copies email/phone + amount for your bank app'
+                                    : 'Deep-links directly with recipient & amount',
+                                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (selected)
+                          Icon(Icons.check_circle, color: app.brandColor),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
       ),
     );
   }
