@@ -61,6 +61,11 @@
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="venmo"/>
         </intent>
+        <!-- Allow launching user-configured custom Zelle bank apps on Android 11+ -->
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
         <!-- Popular US bank apps with built-in Zelle support -->
         <package android:name="com.chase.sig.android"/>
         <package android:name="com.infonow.bofa"/>
