@@ -139,17 +139,34 @@ class PaymentService {
     return Uri.parse('https://cash.app/');
   }
 
+  static const Set<String> _paypalSupportedCurrencies = {
+    'AUD', 'BRL', 'CAD', 'CHF', 'CZK', 'DKK', 'EUR', 'GBP',
+    'HKD', 'HUF', 'ILS', 'JPY', 'MXN', 'MYR', 'NOK', 'NZD',
+    'PHP', 'PLN', 'SEK', 'SGD', 'THB', 'TWD', 'USD',
+  };
+
+  static const Set<String> _paypalZeroDecimalCurrencies = {
+    'HUF', 'JPY', 'TWD',
+  };
+
   /// Build the PayPal.Me deep link.
-  /// Pre-fills recipient, exact amount, and ISO currency code for non-USD splits.
+  /// Pre-fills recipient, exact amount, and ISO currency code for PayPal-supported
+  /// currencies (rounding zero-decimal currencies like JPY); omits the amount for
+  /// unsupported currencies so PayPal does not reject the link.
   static Uri buildPayPalUri({
     String? handle,
     required double amount,
     String currencyCode = 'USD',
   }) {
     final code = currencyCode.replaceAll('_', '').toUpperCase();
-    final formattedAmount = amount.toStringAsFixed(2);
     final user = handle != null ? cleanPayPalHandle(handle) : '';
     if (user.isNotEmpty) {
+      if (!_paypalSupportedCurrencies.contains(code)) {
+        return Uri.parse('https://www.paypal.com/paypalme/$user');
+      }
+      final formattedAmount = _paypalZeroDecimalCurrencies.contains(code)
+          ? amount.round().toString()
+          : amount.toStringAsFixed(2);
       final suffix = code == 'USD' ? formattedAmount : '$formattedAmount$code';
       return Uri.parse('https://www.paypal.com/paypalme/$user/$suffix');
     }

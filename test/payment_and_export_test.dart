@@ -60,6 +60,22 @@ void main() {
       );
       expect(
         PaymentService.buildPayPalUri(
+          handle: 'bobpay',
+          amount: 1250.6,
+          currencyCode: 'JPY',
+        ).toString(),
+        'https://www.paypal.com/paypalme/bobpay/1251JPY',
+      );
+      expect(
+        PaymentService.buildPayPalUri(
+          handle: 'bobpay',
+          amount: 40,
+          currencyCode: 'QAR',
+        ).toString(),
+        'https://www.paypal.com/paypalme/bobpay',
+      );
+      expect(
+        PaymentService.buildPayPalUri(
           handle: 'https://paypal.me/bobpay/25',
           amount: 33.4,
         ).toString(),
