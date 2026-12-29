@@ -70,7 +70,7 @@
         <package android:name="com.usbank.mobilebanking"/>
         <package android:name="com.pnc.ecommerce.mobile"/>
         <package android:name="com.tdbank"/>
-        <package android:name="com.truist.mobile.android.banking"/>
+        <package android:name="com.truist.mobile"/>
         <package android:name="com.navyfederal.android"/>
         <package android:name="com.discoverfinancial.mobile"/>
         <package android:name="com.ally.MobileBanking"/>

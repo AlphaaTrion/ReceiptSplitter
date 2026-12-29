@@ -40,7 +40,7 @@ enum ZelleBankApp {
   usBank('us_bank', 'U.S. Bank', 'com.usbank.mobilebanking', 'https://www.usbank.com'),
   pnc('pnc', 'PNC Bank', 'com.pnc.ecommerce.mobile', 'https://www.pnc.com'),
   tdBank('td_bank', 'TD Bank', 'com.tdbank', 'https://www.td.com'),
-  truist('truist', 'Truist', 'com.truist.mobile.android.banking', 'https://www.truist.com'),
+  truist('truist', 'Truist', 'com.truist.mobile', 'https://www.truist.com'),
   navyFederal('navy_federal', 'Navy Federal', 'com.navyfederal.android', 'https://www.navyfederal.org'),
   discover('discover', 'Discover', 'com.discoverfinancial.mobile', 'https://www.discover.com'),
   ally('ally', 'Ally Bank', 'com.ally.MobileBanking', 'https://www.ally.com'),
