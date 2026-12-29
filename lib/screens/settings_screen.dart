@@ -166,7 +166,45 @@ class SettingsScreen extends StatelessWidget {
                                   )),
                           const SizedBox(height: 2),
                           Text(
-                            '${settings.defaultPaymentApp.displayName}  •  Cash App, PayPal, Zelle',
+                            '${settings.defaultPaymentApp.displayName}  •  Venmo, Cash App, PayPal, Zelle',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: cs.onSurfaceVariant),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            StaggeredFadeSlide(
+              index: 5,
+              child: TactileMotionCard(
+                accentColor: PaymentApp.zelle.brandColor,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                onTap: () => _showZelleBankPicker(context, settings),
+                child: Row(
+                  children: [
+                    _iconBadge(Icons.account_balance, PaymentApp.zelle.brandColor),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Zelle Bank App',
+                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  )),
+                          const SizedBox(height: 2),
+                          Text(
+                            settings.zelleBankApp == ZelleBankApp.custom &&
+                                    settings.zelleCustomTarget != null
+                                ? 'Custom (${settings.zelleCustomTarget})'
+                                : settings.zelleBankApp.displayName,
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                   color: cs.onSurfaceVariant,
                                 ),
@@ -215,7 +253,7 @@ class SettingsScreen extends StatelessWidget {
                                   ),
                             ),
                             Text(
-                              'Bill Split v1.3.0',
+                              'Bill Split v1.4.0',
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                     color: cs.onSurfaceVariant,
                                   ),
@@ -387,8 +425,10 @@ class SettingsScreen extends StatelessWidget {
                               ),
                               Text(
                                 app == PaymentApp.zelle
-                                    ? 'Copies email/phone + amount for your bank app'
-                                    : 'Deep-links directly with recipient & amount',
+                                    ? 'Copies details & opens your configured bank app'
+                                    : app == PaymentApp.venmo
+                                        ? 'Deep-links directly with recipient, amount & memo'
+                                        : 'Deep-links directly with recipient & amount',
                                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                       color: Theme.of(context)
                                           .colorScheme
@@ -408,6 +448,194 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  void _showZelleBankPicker(BuildContext context, SettingsProvider settings) {
+    final installedFuture = Future.wait(
+      ZelleBankApp.values.map((b) async {
+        final pkg = b.androidPackage;
+        final installed =
+            pkg != null ? await PaymentService.isAndroidAppInstalled(pkg) : false;
+        return MapEntry(b, installed);
+      }),
+    ).then((entries) => Map.fromEntries(entries));
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.65,
+        minChildSize: 0.45,
+        maxChildSize: 0.9,
+        expand: false,
+        builder: (_, scrollCtrl) => SafeArea(
+          top: false,
+          child: FutureBuilder<Map<ZelleBankApp, bool>>(
+            future: installedFuture,
+            builder: (_, snap) {
+              final installedMap = snap.data ?? const {};
+              final banks = [
+                ...ZelleBankApp.values.where((b) => installedMap[b] == true),
+                ...ZelleBankApp.values.where((b) => installedMap[b] != true),
+              ];
+              return ListView(
+                controller: scrollCtrl,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                children: [
+                  Text(
+                    'Zelle Bank App',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'When you tap Zelle, Bill Split copies the recipient & amount and opens this bank app.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                  const SizedBox(height: 14),
+                  ...banks.map((bank) {
+                    final selected = settings.zelleBankApp == bank;
+                    final installed = installedMap[bank] == true;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: TactileMotionCard(
+                        accentColor: PaymentApp.zelle.brandColor,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 12),
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          if (bank == ZelleBankApp.custom) {
+                            _showCustomZelleBankDialog(context, settings);
+                          } else {
+                            settings.setZelleBankApp(bank);
+                          }
+                        },
+                        child: Row(
+                          children: [
+                            _iconBadge(
+                              bank == ZelleBankApp.none
+                                  ? Icons.copy
+                                  : bank == ZelleBankApp.custom
+                                      ? Icons.tune
+                                      : Icons.account_balance,
+                              PaymentApp.zelle.brandColor,
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          bank.displayName,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleSmall
+                                              ?.copyWith(
+                                                  fontWeight: FontWeight.w700),
+                                        ),
+                                      ),
+                                      if (installed) ...[
+                                        const SizedBox(width: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 7, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF10B981)
+                                                .withValues(alpha: 0.16),
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                          ),
+                                          child: const Text(
+                                            'INSTALLED',
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w800,
+                                              color: Color(0xFF10B981),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  if (bank == ZelleBankApp.custom &&
+                                      settings.zelleCustomTarget != null)
+                                    Text(
+                                      settings.zelleCustomTarget!,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            if (selected)
+                              Icon(Icons.check_circle,
+                                  color: PaymentApp.zelle.brandColor),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showCustomZelleBankDialog(
+    BuildContext context,
+    SettingsProvider settings,
+  ) {
+    final ctrl =
+        TextEditingController(text: settings.zelleCustomTarget ?? '');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Custom Bank App or URL'),
+        content: TextField(
+          controller: ctrl,
+          decoration: const InputDecoration(
+            labelText: 'Android package name or URL',
+            hintText: 'e.g. com.chase.sig.android or https://...',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = ctrl.text.trim();
+              if (value.isNotEmpty) {
+                settings.setZelleBankApp(
+                  ZelleBankApp.custom,
+                  customTarget: value,
+                );
+              }
+              Navigator.pop(ctx);
+            },
+            child: const Text('Save'),
+          ),
+        ],
       ),
     );
   }

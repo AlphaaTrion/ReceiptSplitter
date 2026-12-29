@@ -46,6 +46,7 @@ class _PaymentBottomSheet extends StatefulWidget {
 
 class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
   bool _editingHandles = false;
+  late TextEditingController _venmoCtrl;
   late TextEditingController _cashAppCtrl;
   late TextEditingController _paypalCtrl;
   late TextEditingController _zelleCtrl;
@@ -55,6 +56,7 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
     super.initState();
     final existing =
         context.read<SettingsProvider>().getPaymentHandles(widget.recipientName);
+    _venmoCtrl = TextEditingController(text: existing?.venmo ?? '');
     _cashAppCtrl = TextEditingController(text: existing?.cashApp ?? '');
     _paypalCtrl = TextEditingController(text: existing?.paypal ?? '');
     _zelleCtrl = TextEditingController(text: existing?.zelle ?? '');
@@ -62,6 +64,7 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
 
   @override
   void dispose() {
+    _venmoCtrl.dispose();
     _cashAppCtrl.dispose();
     _paypalCtrl.dispose();
     _zelleCtrl.dispose();
@@ -72,6 +75,7 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
     await context.read<SettingsProvider>().setPaymentHandles(
           widget.recipientName,
           PersonPaymentHandles(
+            venmo: _venmoCtrl.text.trim(),
             cashApp: _cashAppCtrl.text.trim(),
             paypal: _paypalCtrl.text.trim(),
             zelle: _zelleCtrl.text.trim(),
@@ -92,6 +96,8 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
       currencySymbol: widget.currencySymbol,
       currencyCode: settings.currency.name.replaceAll('_', ''),
       handles: handles,
+      zelleBank: settings.zelleBankApp,
+      zelleCustomTarget: settings.zelleCustomTarget,
       memo: widget.memo,
     );
     if (!mounted) return;
@@ -193,6 +199,15 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         TextField(
+                          controller: _venmoCtrl,
+                          decoration: const InputDecoration(
+                            labelText: 'Venmo (@username)',
+                            hintText: '@alice',
+                            prefixIcon: Icon(Icons.send),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
                           controller: _cashAppCtrl,
                           decoration: const InputDecoration(
                             labelText: 'Cash App (\$cashtag)',
@@ -232,15 +247,22 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
                         final savedHandle = handles?.handleFor(app);
                         final isDefault = app == settings.defaultPaymentApp;
                         final subtitle = switch (app) {
+                          PaymentApp.venmo => savedHandle != null
+                              ? 'Opens Venmo with @${PaymentService.cleanVenmoHandle(savedHandle)}, amount & memo'
+                              : 'Opens Venmo (tap Handles to save @username)',
                           PaymentApp.cashApp => savedHandle != null
                               ? 'Opens Cash App with ${PaymentService.formatCashTag(savedHandle)} & exact amount'
                               : 'Opens Cash App (tap Handles to save \$cashtag)',
                           PaymentApp.paypal => savedHandle != null
                               ? 'Opens PayPal.Me/${PaymentService.cleanPayPalHandle(savedHandle)} with exact amount'
                               : 'Opens PayPal (tap Handles to save username)',
-                          PaymentApp.zelle => savedHandle != null
-                              ? 'Copies "$savedHandle" & amount for your bank\'s Zelle'
-                              : 'Copies name & amount for your bank\'s Zelle',
+                          PaymentApp.zelle => settings.zelleBankApp == ZelleBankApp.none
+                              ? (savedHandle != null
+                                  ? 'Copies "$savedHandle" & amount (pick bank app in Settings)'
+                                  : 'Copies name & amount (pick bank app in Settings)')
+                              : (savedHandle != null
+                                  ? 'Copies "$savedHandle" & opens ${settings.zelleBankApp.displayName}'
+                                  : 'Copies details & opens ${settings.zelleBankApp.displayName}'),
                         };
 
                         return Padding(

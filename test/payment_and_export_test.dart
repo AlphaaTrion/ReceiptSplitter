@@ -7,6 +7,39 @@ import 'package:bill_split/services/payment_service.dart';
 
 void main() {
   group('PaymentService URL & Zelle builders', () {
+    test('buildVenmoAppUri and buildVenmoWebUri format recipient, amount, and memo', () {
+      expect(
+        PaymentService.buildVenmoAppUri(
+          handle: '@alice',
+          amount: 50,
+          memo: 'Lake Tahoe Trip',
+        ).toString(),
+        'venmo://paycharge?txn=pay&recipients=alice&amount=50.00&note=Lake+Tahoe+Trip',
+      );
+      expect(
+        PaymentService.buildVenmoAppUri(
+          handle: 'https://venmo.com/u/alice',
+          amount: 40,
+          currencyCode: 'EUR',
+        ).toString(),
+        'venmo://paycharge?txn=pay&recipients=alice',
+      );
+      expect(
+        PaymentService.buildVenmoWebUri(
+          handle: 'alice',
+          amount: 25.5,
+          memo: 'Dinner',
+        ).toString(),
+        'https://venmo.com/alice?txn=pay&amount=25.50&note=Dinner',
+      );
+    });
+
+    test('ZelleBankApp maps ids to bank entries', () {
+      expect(ZelleBankApp.fromId('chase'), ZelleBankApp.chase);
+      expect(ZelleBankApp.chase.androidPackage, 'com.chase.sig.android');
+      expect(ZelleBankApp.fromId('unknown'), ZelleBankApp.none);
+    });
+
     test('buildCashAppUri normalizes cashtags and includes amount', () {
       expect(
         PaymentService.buildCashAppUri(handle: 'alice', amount: 42.5).toString(),

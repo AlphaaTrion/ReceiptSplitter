@@ -10,7 +10,9 @@ class SettingsProvider extends ChangeNotifier {
   bool _isDarkMode = false;
   bool _hasSeenOnboarding = false;
   bool _settingsLoaded = false;
-  PaymentApp _defaultPaymentApp = PaymentApp.cashApp;
+  PaymentApp _defaultPaymentApp = PaymentApp.venmo;
+  ZelleBankApp _zelleBankApp = ZelleBankApp.none;
+  String? _zelleCustomTarget;
   Map<String, PersonPaymentHandles> _paymentHandles = {};
 
   Currency get currency => _currency;
@@ -20,6 +22,8 @@ class SettingsProvider extends ChangeNotifier {
   bool get hasSeenOnboarding => _hasSeenOnboarding;
   bool get settingsLoaded => _settingsLoaded;
   PaymentApp get defaultPaymentApp => _defaultPaymentApp;
+  ZelleBankApp get zelleBankApp => _zelleBankApp;
+  String? get zelleCustomTarget => _zelleCustomTarget;
   Map<String, PersonPaymentHandles> get allPaymentHandles =>
       Map.unmodifiable(_paymentHandles);
 
@@ -37,6 +41,8 @@ class SettingsProvider extends ChangeNotifier {
     _isDarkMode = prefs.getBool('dark_mode') ?? false;
     _hasSeenOnboarding = prefs.getBool('has_seen_onboarding') ?? false;
     _defaultPaymentApp = PaymentApp.fromId(prefs.getString('default_payment_app'));
+    _zelleBankApp = ZelleBankApp.fromId(prefs.getString('zelle_bank_app'));
+    _zelleCustomTarget = prefs.getString('zelle_custom_target');
 
     final handlesJson = prefs.getString('payment_handles');
     if (handlesJson != null && handlesJson.isNotEmpty) {
@@ -84,6 +90,22 @@ class SettingsProvider extends ChangeNotifier {
     _defaultPaymentApp = app;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('default_payment_app', app.id);
+    notifyListeners();
+  }
+
+  Future<void> setZelleBankApp(ZelleBankApp bank, {String? customTarget}) async {
+    _zelleBankApp = bank;
+    if (customTarget != null) {
+      final trimmed = customTarget.trim();
+      _zelleCustomTarget = trimmed.isEmpty ? null : trimmed;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('zelle_bank_app', bank.id);
+    if (_zelleCustomTarget != null) {
+      await prefs.setString('zelle_custom_target', _zelleCustomTarget!);
+    } else {
+      await prefs.remove('zelle_custom_target');
+    }
     notifyListeners();
   }
 
