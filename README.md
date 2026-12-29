@@ -1,17 +1,147 @@
-# bill_split
+<div align="center">
 
-A new Flutter project.
+<img src="assets/app_logo.png" alt="Bill Split Logo" width="110" />
 
-## Getting Started
+# Bill Split
 
-This project is a starting point for a Flutter application.
+**Scan receipts, assign items, split tax & tip fairly, and track group tabs — 100% offline.**
 
-A few resources to get you started if this is your first Flutter project:
+[![Latest Release](https://img.shields.io/github/v/release/AlphaaTrion/ReceiptSplitter?color=10B981&label=Release&style=for-the-badge)](https://github.com/AlphaaTrion/ReceiptSplitter/releases/latest)
+[![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white&style=for-the-badge)](https://flutter.dev)
+[![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS-34D399?style=for-the-badge)](#download)
+[![Offline First](https://img.shields.io/badge/100%25-Offline%20%26%20Private-6366F1?style=for-the-badge)](#features)
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+[Download Android APK](https://github.com/AlphaaTrion/ReceiptSplitter/releases/latest) &nbsp;·&nbsp; [Screenshots](#screenshots) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Run Locally](#local-development)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+</div>
+
+---
+
+## Overview
+
+**Bill Split** is a fast, privacy-first Flutter app for splitting restaurant bills, group trips, and shared expenses without accounts, ads, or cloud lock-in. Snap or upload a receipt to extract items with on-device OCR, tap to assign items to each person, and let Bill Split calculate proportional tax, tip, and minimal settlement payments automatically.
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/home_light.png" alt="Home Screen (Light Mode)" width="240" /><br />
+      <sub><b>Home (Light Mode)</b><br />Quick-launch dashboard for scanning, group tabs, profiles, and tools</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/home_dark.png" alt="Home Screen (Dark Mode)" width="240" /><br />
+      <sub><b>Home (Dark Mode)</b><br />Material 3 dark surfaces with smooth 300ms theme cross-fade</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/assign_items.png" alt="Assign Items Screen" width="240" /><br />
+      <sub><b>Assign Items</b><br />Tap people per item with live progress bar and per-person share</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/summary_dark.png" alt="Split Summary Screen" width="240" /><br />
+      <sub><b>Split Summary</b><br />Interactive animated ring chart, Couples Mode, and glowing share bars</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/group_split_detail.png" alt="Group Splits Detail Screen" width="240" /><br />
+      <sub><b>Group Splits &amp; Balances</b><br />Diverging owes/owed chart, settlement plan, and undoable deletes</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshots/person_totals.png" alt="Person Totals Analytics Screen" width="240" /><br />
+      <sub><b>Spending Analytics</b><br />Animated ring chart and interactive drag-to-scrub spending trend</sub>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Features
+
+### Receipt Scanning & Fair Splitting
+- **On-Device OCR:** Capture a photo or upload from your gallery using Google ML Kit text recognition to automatically parse line items, prices, and tax.
+- **Multi-Receipt Merging:** Combine multiple receipts into a single split.
+- **Flexible Item Assignment:** Assign items to one or multiple people, split all evenly in one tap, or enter bills manually when there is no receipt.
+- **Proportional Tax & Tip:** Tax and tip (preset percentages, custom amount, or tip-on-total) are distributed proportionally to each person's subtotal.
+- **Couples Mode:** Combine paired totals into a single line item on the summary screen.
+
+### Group Splits & Running Tabs
+- **Multi-Expense Tabs:** Track trips, dinners, and household expenses across multiple transactions from saved receipts or manual entries.
+- **Automatic Settlement Plan:** Instantly see who owes whom and the minimum transfers required to settle up.
+- **Accidental-Delete Protection:** Swiping to delete a transaction or deleting an entire group split shows a 6-second **Undo** SnackBar that restores the split and all its shares.
+- **Share & Backup:** Export a formatted PDF summary or shareable backup file so friends can import the tab into their own device.
+
+### Interactive Charts & Polished Motion UI
+- **Custom Animated Charts:** Native Flutter `CustomPainter` visualizations including interactive tap-to-inspect **Ring Charts**, drag-to-scrub **Area Trend Charts**, **Glowing Progress Bars**, and zero-centered **Diverging Balance Charts**.
+- **Fluid Navigation & Tactile Feel:** Smooth fade-slide route transitions, staggered entrances, animated count-up totals, light haptic feedback, and full Light & Dark Material 3 themes.
+
+### Offline & Privacy-First
+- **No Accounts Required:** All receipts, profiles, history, and group splits are stored locally on your device using SQLite (`sqflite`) and `SharedPreferences`.
+- **Multi-Currency Support:** Choose from 25+ currencies and customize your default tip percentage in Settings.
+
+---
+
+## Download
+
+Grab the latest pre-built Android APK from the [**GitHub Releases**](https://github.com/AlphaaTrion/ReceiptSplitter/releases/latest) page:
+
+1. Open the [latest release](https://github.com/AlphaaTrion/ReceiptSplitter/releases/latest) on your Android device.
+2. Download `BillSplit-v1.3.0.apk`.
+3. Tap the downloaded file to install (allow *Install from unknown sources* if prompted).
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Framework | Flutter (Material 3) & Dart |
+| State Management | `provider` |
+| Local Storage | `sqflite` (SQLite) & `shared_preferences` |
+| On-Device OCR | `google_mlkit_text_recognition` & `image_picker` |
+| Charts & Motion | Native Flutter `CustomPainter` & `AnimationController` |
+| Export & Sharing | `pdf`, `share_plus`, `file_picker` |
+
+---
+
+## Local Development
+
+### Prerequisites
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) (Dart `^3.11.1`)
+- Android Studio / Android SDK (for Android builds) or Xcode (for iOS builds)
+
+### Setup & Run
+```bash
+git clone https://github.com/AlphaaTrion/ReceiptSplitter.git
+cd ReceiptSplitter
+flutter pub get
+flutter run
+```
+
+### Run Tests & Static Analysis
+```bash
+flutter analyze
+flutter test
+```
+
+### Build Release APK
+```bash
+flutter build apk --release
+# Output: build/app/outputs/flutter-apk/app-release.apk
+```
+
+---
+
+## Project Structure
+
+```text
+lib/
+├── main.dart                 # App entry point, Material 3 themes & route transitions
+├── models/                   # ReceiptItem, Profile, SplitHistory, GroupSplit, Currency
+├── providers/                # ChangeNotifier state for receipts, profiles, history, group splits, settings
+├── services/                 # SQLite database, ML Kit OCR parser, balance/settlement engine, PDF share
+├── screens/                  # Home, Review, Assign, Tip Calculator, Summary, Group Splits, History, Analytics, Settings
+└── widgets/                  # Animated charts, motion widgets, and person avatars
+```
