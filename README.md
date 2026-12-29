@@ -11,7 +11,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS-34D399?style=for-the-badge)](#download)
 [![Offline First](https://img.shields.io/badge/100%25-Offline%20%26%20Private-6366F1?style=for-the-badge)](#features)
 
-[Download Android APK](https://github.com/AlphaaTrion/ReceiptSplitter/releases/latest) &nbsp;·&nbsp; [Screenshots](#screenshots) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Run Locally](#local-development)
+[Download Android APK](https://github.com/AlphaaTrion/ReceiptSplitter/releases/latest) &nbsp;·&nbsp; [Live Demo](#demo) &nbsp;·&nbsp; [Screenshots](#screenshots) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Run Locally](#local-development)
 
 </div>
 
@@ -20,6 +20,15 @@
 ## Overview
 
 **Bill Split** is a fast, privacy-first Flutter app for splitting restaurant bills, group trips, and shared expenses without accounts, ads, or cloud lock-in. Snap or upload a receipt to extract items with on-device OCR, tap to assign items to each person, and let Bill Split calculate proportional tax, tip, and minimal settlement payments automatically.
+
+---
+
+## Demo
+
+<div align="center">
+  <img src="docs/screenshots/demo.gif" alt="Bill Split Animated Walkthrough" width="300" /><br />
+  <sub>Staggered entrance · Smooth dark/light theme cross-fade · Interactive Ring, Diverging Balance &amp; Area Trend charts</sub>
+</div>
 
 ---
 
