@@ -178,5 +178,41 @@ void main() {
       expect(bytes.length, greaterThan(1000));
       expect(ascii.decode(bytes.sublist(0, 5)), '%PDF-');
     });
+
+    test('buildPdfBytes paginates large groups without overflow', () async {
+      final largeMembers = List.generate(40, (i) => 'Member ${i + 1}');
+      final largeTransactions = [
+        GroupSplitTransaction(
+          id: 1,
+          groupSplitId: 1,
+          description: 'Group Resort Booking',
+          totalAmount: 4000.0,
+          payerPersonName: largeMembers.first,
+          createdAt: DateTime(2026, 12, 20).millisecondsSinceEpoch,
+          sourceType: TransactionSourceType.manual,
+          shares: [
+            for (var i = 0; i < largeMembers.length; i++)
+              GroupSplitTransactionShare(
+                transactionId: 1,
+                personName: largeMembers[i],
+                owedAmount: 100.0,
+                paidAmount: i == 0 ? 4000.0 : 0.0,
+              ),
+          ],
+        ),
+      ];
+
+      final bytes = await GroupSplitShareService.buildPdfBytes(
+        groupSplit: groupSplit,
+        transactions: largeTransactions,
+        members: largeMembers,
+        profileName: 'Big Trip',
+        currencySymbol: '\$',
+        paymentHandles: const {},
+      );
+
+      expect(bytes.length, greaterThan(2000));
+      expect(ascii.decode(bytes.sublist(0, 5)), '%PDF-');
+    });
   });
 }

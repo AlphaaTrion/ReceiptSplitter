@@ -311,176 +311,155 @@ class GroupSplitShareService {
           ),
           pw.SizedBox(height: 20),
 
-          // Balances Table with Visual Diverging Bars
+          // Balances Table with Visual Diverging Bars (top-level pw.Table so MultiPage splits rows across pages)
           _sectionHeader('Member Balances', trailing: 'Green = owed  |  Red = owes'),
-          pw.Container(
-            decoration: pw.BoxDecoration(
-              border: pw.Border.all(color: _slateBorder),
-              borderRadius: pw.BorderRadius.circular(8),
-            ),
-            child: pw.Table(
-              columnWidths: {
-                0: const pw.FlexColumnWidth(2.1),
-                1: const pw.FlexColumnWidth(1.3),
-                2: const pw.FlexColumnWidth(1.3),
-                3: const pw.FixedColumnWidth(84),
-                4: const pw.FlexColumnWidth(1.4),
-              },
-              children: [
-                pw.TableRow(
-                  decoration: const pw.BoxDecoration(color: _slateLight),
-                  children: [
-                    _tableCell('Member', bold: true, color: _slateMuted, fontSize: 8.5),
-                    _tableCell('Paid', bold: true, align: pw.TextAlign.right, color: _slateMuted, fontSize: 8.5),
-                    _tableCell('Share', bold: true, align: pw.TextAlign.right, color: _slateMuted, fontSize: 8.5),
-                    _tableCell('Balance', bold: true, align: pw.TextAlign.center, color: _slateMuted, fontSize: 8.5),
-                    _tableCell('Net', bold: true, align: pw.TextAlign.right, color: _slateMuted, fontSize: 8.5),
-                  ],
-                ),
-                ...members.asMap().entries.map((entry) {
-                  final idx = entry.key;
-                  final member = entry.value;
-                  final balance = balances[member];
-                  final net = balance?.netBalance ?? 0;
-                  final paid = balance?.totalPaid ?? 0;
-                  final owed = balance?.totalOwed ?? 0;
-                  final netColor = net > 0.005
-                      ? _emeraldDark
-                      : net < -0.005
-                          ? _rose
-                          : _slateMuted;
+          pw.Table(
+            border: pw.TableBorder.all(color: _slateBorder, width: 0.75),
+            columnWidths: {
+              0: const pw.FlexColumnWidth(2.1),
+              1: const pw.FlexColumnWidth(1.3),
+              2: const pw.FlexColumnWidth(1.3),
+              3: const pw.FixedColumnWidth(84),
+              4: const pw.FlexColumnWidth(1.4),
+            },
+            children: [
+              pw.TableRow(
+                repeat: true,
+                decoration: const pw.BoxDecoration(color: _slateLight),
+                children: [
+                  _tableCell('Member', bold: true, color: _slateMuted, fontSize: 8.5),
+                  _tableCell('Paid', bold: true, align: pw.TextAlign.right, color: _slateMuted, fontSize: 8.5),
+                  _tableCell('Share', bold: true, align: pw.TextAlign.right, color: _slateMuted, fontSize: 8.5),
+                  _tableCell('Balance', bold: true, align: pw.TextAlign.center, color: _slateMuted, fontSize: 8.5),
+                  _tableCell('Net', bold: true, align: pw.TextAlign.right, color: _slateMuted, fontSize: 8.5),
+                ],
+              ),
+              ...members.asMap().entries.map((entry) {
+                final idx = entry.key;
+                final member = entry.value;
+                final balance = balances[member];
+                final net = balance?.netBalance ?? 0;
+                final paid = balance?.totalPaid ?? 0;
+                final owed = balance?.totalOwed ?? 0;
+                final netColor = net > 0.005
+                    ? _emeraldDark
+                    : net < -0.005
+                        ? _rose
+                        : _slateMuted;
 
-                  return pw.TableRow(
-                    decoration: pw.BoxDecoration(
-                      color: idx.isOdd ? _slateLight : PdfColors.white,
-                      border: const pw.Border(
-                        top: pw.BorderSide(color: _slateBorder, width: 0.5),
-                      ),
+                return pw.TableRow(
+                  decoration: pw.BoxDecoration(
+                    color: idx.isOdd ? _slateLight : PdfColors.white,
+                  ),
+                  children: [
+                    _tableCell(member, bold: true),
+                    _tableCell('$currencySymbol${paid.toStringAsFixed(2)}', align: pw.TextAlign.right),
+                    _tableCell('$currencySymbol${owed.toStringAsFixed(2)}', align: pw.TextAlign.right),
+                    pw.Padding(
+                      padding: const pw.EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+                      child: _balanceBar(net, maxAbsNet),
                     ),
-                    children: [
-                      _tableCell(member, bold: true),
-                      _tableCell('$currencySymbol${paid.toStringAsFixed(2)}', align: pw.TextAlign.right),
-                      _tableCell('$currencySymbol${owed.toStringAsFixed(2)}', align: pw.TextAlign.right),
-                      pw.Padding(
-                        padding: const pw.EdgeInsets.symmetric(vertical: 7, horizontal: 4),
-                        child: _balanceBar(net, maxAbsNet),
-                      ),
-                      _tableCell(
-                        '${net > 0.005 ? '+' : ''}$currencySymbol${net.toStringAsFixed(2)}',
-                        bold: true,
-                        align: pw.TextAlign.right,
-                        color: netColor,
-                      ),
-                    ],
-                  );
-                }),
-              ],
-            ),
+                    _tableCell(
+                      '${net > 0.005 ? '+' : ''}$currencySymbol${net.toStringAsFixed(2)}',
+                      bold: true,
+                      align: pw.TextAlign.right,
+                      color: netColor,
+                    ),
+                  ],
+                );
+              }),
+            ],
           ),
 
-          // Settlement Plan
+          // Settlement Plan (individual top-level cards so large settlement lists paginate cleanly)
           if (settlements.isNotEmpty) ...[
             pw.SizedBox(height: 20),
             _sectionHeader(
               'How to Settle Up',
               trailing: '${settlements.length} ${settlements.length == 1 ? 'transfer' : 'transfers'}',
             ),
-            pw.Container(
-              padding: const pw.EdgeInsets.all(14),
-              decoration: pw.BoxDecoration(
-                color: _emeraldSoft,
-                border: pw.Border.all(color: _emeraldBorder),
-                borderRadius: pw.BorderRadius.circular(10),
-              ),
-              child: pw.Column(
-                children: settlements.asMap().entries.map((entry) {
-                  final i = entry.key;
-                  final s = entry.value;
-                  final recipientHandles =
-                      paymentHandles[s.toPerson.trim().toLowerCase()];
-                  final handleHint = recipientHandles != null && !recipientHandles.isEmpty
-                      ? recipientHandles.formattedSummary().replaceAll('•', '|')
-                      : null;
+            ...settlements.asMap().entries.map((entry) {
+              final i = entry.key;
+              final s = entry.value;
+              final recipientHandles =
+                  paymentHandles[s.toPerson.trim().toLowerCase()];
+              final handleHint = recipientHandles != null && !recipientHandles.isEmpty
+                  ? recipientHandles.formattedSummary().replaceAll('•', '|')
+                  : null;
 
-                  return pw.Container(
-                    padding: pw.EdgeInsets.only(
-                      top: i == 0 ? 0 : 8,
-                      bottom: i == settlements.length - 1 ? 0 : 8,
-                    ),
-                    decoration: i < settlements.length - 1
-                        ? const pw.BoxDecoration(
-                            border: pw.Border(
-                              bottom: pw.BorderSide(color: _emeraldBorder, width: 0.6),
-                            ),
-                          )
-                        : null,
-                    child: pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+              return pw.Container(
+                margin: const pw.EdgeInsets.only(bottom: 6),
+                padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: pw.BoxDecoration(
+                  color: _emeraldSoft,
+                  border: pw.Border.all(color: _emeraldBorder),
+                  borderRadius: pw.BorderRadius.circular(8),
+                ),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Row(
                       children: [
-                        pw.Row(
-                          children: [
-                            pw.Container(
-                              width: 18,
-                              height: 18,
-                              alignment: pw.Alignment.center,
-                              decoration: pw.BoxDecoration(
-                                color: _emerald,
-                                borderRadius: pw.BorderRadius.circular(9),
-                              ),
-                              child: pw.Text(
-                                '${i + 1}',
-                                style: pw.TextStyle(
-                                  fontSize: 9,
-                                  fontWeight: pw.FontWeight.bold,
-                                  color: PdfColors.white,
-                                ),
-                              ),
-                            ),
-                            pw.SizedBox(width: 10),
-                            pw.Expanded(
-                              child: pw.RichText(
-                                text: pw.TextSpan(
-                                  style: const pw.TextStyle(fontSize: 11, color: _slateDark),
-                                  children: [
-                                    pw.TextSpan(
-                                      text: s.fromPerson,
-                                      style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-                                    ),
-                                    const pw.TextSpan(text: '  pays  '),
-                                    pw.TextSpan(
-                                      text: s.toPerson,
-                                      style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            pw.Text(
-                              '$currencySymbol${s.amount.toStringAsFixed(2)}',
-                              style: pw.TextStyle(
-                                fontWeight: pw.FontWeight.bold,
-                                fontSize: 13,
-                                color: _emeraldDark,
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (handleHint != null) ...[
-                          pw.SizedBox(height: 3),
-                          pw.Padding(
-                            padding: const pw.EdgeInsets.only(left: 28),
-                            child: pw.Text(
-                              handleHint,
-                              style: const pw.TextStyle(fontSize: 8.5, color: _slateMuted),
+                        pw.Container(
+                          width: 18,
+                          height: 18,
+                          alignment: pw.Alignment.center,
+                          decoration: pw.BoxDecoration(
+                            color: _emerald,
+                            borderRadius: pw.BorderRadius.circular(9),
+                          ),
+                          child: pw.Text(
+                            '${i + 1}',
+                            style: pw.TextStyle(
+                              fontSize: 9,
+                              fontWeight: pw.FontWeight.bold,
+                              color: PdfColors.white,
                             ),
                           ),
-                        ],
+                        ),
+                        pw.SizedBox(width: 10),
+                        pw.Expanded(
+                          child: pw.RichText(
+                            text: pw.TextSpan(
+                              style: const pw.TextStyle(fontSize: 11, color: _slateDark),
+                              children: [
+                                pw.TextSpan(
+                                  text: s.fromPerson,
+                                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                                ),
+                                const pw.TextSpan(text: '  pays  '),
+                                pw.TextSpan(
+                                  text: s.toPerson,
+                                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        pw.Text(
+                          '$currencySymbol${s.amount.toStringAsFixed(2)}',
+                          style: pw.TextStyle(
+                            fontWeight: pw.FontWeight.bold,
+                            fontSize: 13,
+                            color: _emeraldDark,
+                          ),
+                        ),
                       ],
                     ),
-                  );
-                }).toList(),
-              ),
-            ),
+                    if (handleHint != null) ...[
+                      pw.SizedBox(height: 3),
+                      pw.Padding(
+                        padding: const pw.EdgeInsets.only(left: 28),
+                        child: pw.Text(
+                          handleHint,
+                          style: const pw.TextStyle(fontSize: 8.5, color: _slateMuted),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            }),
           ],
 
           // Transactions Ledger
