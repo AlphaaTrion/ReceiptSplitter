@@ -16,6 +16,7 @@ Future<void> showPaymentSheet({
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
     builder: (_) => _PaymentBottomSheet(
       recipientName: recipientName,
@@ -136,13 +137,16 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
       ...PaymentApp.values.where((a) => a != settings.defaultPaymentApp),
     ];
 
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-      ),
-      child: SingleChildScrollView(
+    final mq = MediaQuery.of(context);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 20,
+          right: 20,
+          bottom: mq.viewInsets.bottom + 24,
+        ),
+        child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -324,6 +328,7 @@ class _PaymentBottomSheetState extends State<_PaymentBottomSheet> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -120,6 +120,7 @@ class GroupSplitShareService {
     const halfWidth = 36.0;
     final frac = maxAbs > 0 ? (net.abs() / maxAbs).clamp(0.0, 1.0) : 0.0;
     final barW = (halfWidth * frac).clamp(0.0, halfWidth);
+    final barR = barW < 4 ? barW / 2 : 3.0;
 
     return pw.Container(
       width: halfWidth * 2 + 2,
@@ -134,19 +135,19 @@ class GroupSplitShareService {
             decoration: const pw.BoxDecoration(
               color: PdfColor.fromInt(0xFFF1F5F9),
               borderRadius: pw.BorderRadius.only(
-                topLeft: pw.Radius.circular(4),
-                bottomLeft: pw.Radius.circular(4),
+                topLeft: pw.Radius.circular(3),
+                bottomLeft: pw.Radius.circular(3),
               ),
             ),
             child: net < -0.005
                 ? pw.Container(
                     width: barW,
                     height: 8,
-                    decoration: const pw.BoxDecoration(
+                    decoration: pw.BoxDecoration(
                       color: _rose,
                       borderRadius: pw.BorderRadius.only(
-                        topLeft: pw.Radius.circular(4),
-                        bottomLeft: pw.Radius.circular(4),
+                        topLeft: pw.Radius.circular(barR),
+                        bottomLeft: pw.Radius.circular(barR),
                       ),
                     ),
                   )
@@ -160,19 +161,19 @@ class GroupSplitShareService {
             decoration: const pw.BoxDecoration(
               color: PdfColor.fromInt(0xFFF1F5F9),
               borderRadius: pw.BorderRadius.only(
-                topRight: pw.Radius.circular(4),
-                bottomRight: pw.Radius.circular(4),
+                topRight: pw.Radius.circular(3),
+                bottomRight: pw.Radius.circular(3),
               ),
             ),
             child: net > 0.005
                 ? pw.Container(
                     width: barW,
                     height: 8,
-                    decoration: const pw.BoxDecoration(
+                    decoration: pw.BoxDecoration(
                       color: _emerald,
                       borderRadius: pw.BorderRadius.only(
-                        topRight: pw.Radius.circular(4),
-                        bottomRight: pw.Radius.circular(4),
+                        topRight: pw.Radius.circular(barR),
+                        bottomRight: pw.Radius.circular(barR),
                       ),
                     ),
                   )
@@ -272,7 +273,7 @@ class GroupSplitShareService {
                   padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: pw.BoxDecoration(
                     color: _emerald,
-                    borderRadius: pw.BorderRadius.circular(999),
+                    borderRadius: pw.BorderRadius.circular(4),
                   ),
                   child: pw.Text(
                     'BILL SPLIT',
@@ -360,7 +361,7 @@ class GroupSplitShareService {
                       child: _balanceBar(net, maxAbsNet),
                     ),
                     _tableCell(
-                      '${net > 0.005 ? '+' : ''}$currencySymbol${net.toStringAsFixed(2)}',
+                      '${net > 0.005 ? '+' : net < -0.005 ? '-' : ''}$currencySymbol${net.abs().toStringAsFixed(2)}',
                       bold: true,
                       align: pw.TextAlign.right,
                       color: netColor,
@@ -520,7 +521,7 @@ class GroupSplitShareService {
                           decoration: pw.BoxDecoration(
                             color: _slateLight,
                             border: pw.Border.all(color: _slateBorder, width: 0.6),
-                            borderRadius: pw.BorderRadius.circular(999),
+                            borderRadius: pw.BorderRadius.circular(4),
                           ),
                           child: pw.Text(
                             sourceTag,
@@ -543,7 +544,7 @@ class GroupSplitShareService {
                             padding: const pw.EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                             decoration: pw.BoxDecoration(
                               color: _slateLight,
-                              borderRadius: pw.BorderRadius.circular(999),
+                              borderRadius: pw.BorderRadius.circular(4),
                             ),
                             child: pw.Text(
                               '${share.personName}: $currencySymbol${share.owedAmount.toStringAsFixed(2)}',
@@ -631,8 +632,8 @@ class GroupSplitShareService {
       for (final member in members) {
         final bal = balances[member];
         final net = bal?.netBalance ?? 0.0;
-        final sign = net > 0.005 ? '+' : '';
-        b.writeln('• $member: $sign$currencySymbol${net.toStringAsFixed(2)} '
+        final sign = net > 0.005 ? '+' : net < -0.005 ? '-' : '';
+        b.writeln('• $member: $sign$currencySymbol${net.abs().toStringAsFixed(2)} '
             '(Paid $currencySymbol${(bal?.totalPaid ?? 0).toStringAsFixed(2)})');
       }
     }
