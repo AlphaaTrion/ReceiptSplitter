@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bill Split — Promo Videos</title>
+<meta name="description" content="Watch the Bill Split Launch Trailer and Social Reel. Scan receipts, assign items, split tax & tip fairly, and track group tabs — 100% offline." />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: radial-gradient(1200px 760px at 50% 0%, #0D201B 0%, #070C10 55%, #040709 100%);
+    color: #F8FAFC;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: 36px 20px 64px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; }
+  .brand-title { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .brand-sub { font-size: 14px; color: #94A3B8; margin-top: 2px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06);
+    color: #E2E8F0;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .btn:hover { background: rgba(255,255,255,0.12); }
+  .btn-primary {
+    background: #10B981;
+    border-color: #34D399;
+    color: #041D14;
+  }
+  .btn-primary:hover { background: #34D399; }
+
+  .tabs {
+    display: inline-flex;
+    gap: 8px;
+    padding: 6px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    margin-bottom: 24px;
+  }
+  .tab {
+    cursor: pointer;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #94A3B8;
+    background: transparent;
+    transition: all 0.18s ease;
+  }
+  .tab.active {
+    background: rgba(16, 185, 129, 0.2);
+    color: #6EE7B7;
+    box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.45);
+  }
+
+  .player-card {
+    background: rgba(12, 20, 24, 0.92);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 24px;
+    padding: 20px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65), 0 0 60px rgba(16, 185, 129, 0.1);
+  }
+  .video-box {
+    display: flex;
+    justify-content: center;
+    background: #040709;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  video {
+    display: block;
+    width: 100%;
+    max-height: 76vh;
+    outline: none;
+  }
+  video.vertical {
+    width: auto;
+    max-width: 100%;
+    max-height: 78vh;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 18px;
+    padding: 0 4px;
+  }
+  .meta h2 { font-size: 20px; font-weight: 700; }
+  .meta p { font-size: 14px; color: #94A3B8; margin-top: 4px; }
+  footer {
+    margin-top: 32px;
+    text-align: center;
+    font-size: 13px;
+    color: #64748B;
+  }
+  footer a { color: #34D399; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="https://github.com/AlphaaTrion/ReceiptSplitter">
+      <div>
+        <div class="brand-title">Bill Split</div>
+        <div class="brand-sub">Scan receipts. Split fairly. 100% offline.</div>
+      </div>
+    </a>
+    <div class="actions">
+      <a class="btn" href="https://github.com/AlphaaTrion/ReceiptSplitter">GitHub Repo</a>
+      <a class="btn btn-primary" href="https://github.com/AlphaaTrion/ReceiptSplitter/releases/latest">Download Android APK</a>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" id="tab-trailer" onclick="selectVideo('trailer')">Launch Trailer (16:9)</button>
+    <button class="tab" id="tab-reel" onclick="selectVideo('reel')">Social Reel (9:16)</button>
+  </div>
+
+  <div class="player-card">
+    <div class="video-box">
+      <video id="player" controls playsinline preload="metadata" poster="promo/launch-trailer-poster.jpg">
+        <source id="source" src="promo/launch-trailer.mp4" type="video/mp4" />
+      </video>
+    </div>
+    <div class="meta">
+      <div>
+        <h2 id="v-title">Launch Trailer (1080p · 21s)</h2>
+        <p id="v-desc">On-device OCR, tap-to-assign, animated Ring &amp; Area charts, Group Splits balances, and 6-second Undo protection.</p>
+      </div>
+      <a id="v-dl" class="btn" href="promo/launch-trailer.mp4" download>Download MP4</a>
+    </div>
+  </div>
+
+  <footer>
+    Built with <a href="https://github.com/latent-spaces/brag">/brag</a> · Music by <a href="https://ende.app/en">Sascha Ende</a> (CC BY 4.0) · SFX by <a href="https://kenney.nl/">Kenney</a> (CC0)
+  </footer>
+</div>
+
+<script>
+  const VIDEOS = {
+    trailer: {
+      src: 'promo/launch-trailer.mp4',
+      poster: 'promo/launch-trailer-poster.jpg',
+      title: 'Launch Trailer (16:9 · 1080p · 21s)',
+      desc: 'On-device OCR, tap-to-assign, animated Ring & Area charts, Group Splits balances, and 6-second Undo protection.',
+      vertical: false,
+    },
+    reel: {
+      src: 'promo/social-reel.mp4',
+      poster: 'promo/social-reel-poster.jpg',
+      title: 'Social Reel (9:16 · 1080×1920 · 18s)',
+      desc: '4 friends, 1 weekend trip, zero spreadsheets — Light/Dark mode, Lake Tahoe Trip balances, and 1-tap Undo.',
+      vertical: true,
+    },
+  };
+
+  function selectVideo(key) {
+    const v = VIDEOS[key] || VIDEOS.trailer;
+    const player = document.getElementById('player');
+    const source = document.getElementById('source');
+    player.pause();
+    player.className = v.vertical ? 'vertical' : '';
+    player.poster = v.poster;
+    source.src = v.src;
+    player.load();
+    document.getElementById('v-title').textContent = v.title;
+    document.getElementById('v-desc').textContent = v.desc;
+    document.getElementById('v-dl').href = v.src;
+    document.getElementById('tab-trailer').classList.toggle('active', key !== 'reel');
+    document.getElementById('tab-reel').classList.toggle('active', key === 'reel');
+    const url = new URL(window.location.href);
+    url.searchParams.set('video', key === 'reel' ? 'reel' : 'trailer');
+    window.history.replaceState({}, '', url);
+  }
+
+  const initial = new URLSearchParams(window.location.search).get('video');
+  if (initial === 'reel') selectVideo('reel');
+</script>
+</body>
+</html>

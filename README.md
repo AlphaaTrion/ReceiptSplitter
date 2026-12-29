@@ -28,16 +28,16 @@
 <table>
   <tr>
     <td align="center" width="66%">
-      <a href="https://github.com/AlphaaTrion/ReceiptSplitter/raw/main/docs/promo/launch-trailer.mp4">
+      <a href="https://alphaatrion.github.io/ReceiptSplitter/?video=trailer">
         <img src="docs/promo/launch-trailer-thumb.jpg" alt="Watch Bill Split Launch Trailer (1080p)" width="540" />
       </a><br />
-      <sub><b>Launch Trailer (16:9 · 1080p · 21s)</b><br />On-device OCR, tap-to-assign, animated charts, group tabs &amp; Undo · <a href="https://github.com/AlphaaTrion/ReceiptSplitter/raw/main/docs/promo/launch-trailer.mp4">Watch / Download MP4</a></sub>
+      <sub><b>Launch Trailer (16:9 · 1080p · 21s)</b><br />On-device OCR, tap-to-assign, animated charts, group tabs &amp; Undo · <a href="https://alphaatrion.github.io/ReceiptSplitter/?video=trailer">Watch in Browser</a> · <a href="https://github.com/AlphaaTrion/ReceiptSplitter/raw/main/docs/promo/launch-trailer.mp4">Download MP4</a></sub>
     </td>
     <td align="center" width="34%">
-      <a href="https://github.com/AlphaaTrion/ReceiptSplitter/raw/main/docs/promo/social-reel.mp4">
+      <a href="https://alphaatrion.github.io/ReceiptSplitter/?video=reel">
         <img src="docs/promo/social-reel-thumb.jpg" alt="Watch Bill Split Vertical Social Reel (9:16)" width="172" />
       </a><br />
-      <sub><b>Social Reel (9:16 · 1080×1920 · 18s)</b><br />Group trips, dark mode &amp; 1-tap Undo · <a href="https://github.com/AlphaaTrion/ReceiptSplitter/raw/main/docs/promo/social-reel.mp4">Watch / Download MP4</a></sub>
+      <sub><b>Social Reel (9:16 · 1080×1920 · 18s)</b><br />Group trips, dark mode &amp; 1-tap Undo · <a href="https://alphaatrion.github.io/ReceiptSplitter/?video=reel">Watch in Browser</a> · <a href="https://github.com/AlphaaTrion/ReceiptSplitter/raw/main/docs/promo/social-reel.mp4">Download MP4</a></sub>
     </td>
   </tr>
 </table>
