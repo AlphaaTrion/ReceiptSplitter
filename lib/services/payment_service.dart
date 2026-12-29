@@ -103,7 +103,8 @@ class PaymentService {
     final cleaned = handle
         .trim()
         .replaceFirst(RegExp(r'^https?://(www\.)?cash\.app/', caseSensitive: false), '')
-        .replaceFirst(RegExp(r'^[\$@]+'), '');
+        .replaceFirst(RegExp(r'^[\$@]+'), '')
+        .replaceAll(RegExp(r'[/?#].*$'), '');
     return cleaned.isEmpty ? '' : '\$$cleaned';
   }
 

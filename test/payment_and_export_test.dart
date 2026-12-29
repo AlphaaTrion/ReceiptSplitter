@@ -32,6 +32,14 @@ void main() {
         'https://cash.app/\$alice',
       );
       expect(
+        PaymentService.buildCashAppUri(
+          handle: 'https://cash.app/\$alice/25',
+          amount: 40,
+          currencyCode: 'EUR',
+        ).toString(),
+        'https://cash.app/\$alice',
+      );
+      expect(
         PaymentService.buildCashAppUri(handle: null, amount: 10).toString(),
         'https://cash.app/',
       );
