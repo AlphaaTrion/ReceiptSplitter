@@ -138,23 +138,62 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
                         ),
-                      if (transactions.isNotEmpty) ...[
+                      if (allSettled) ...[
                         const SizedBox(height: 8),
-                        AnimatedCountUp(
-                          value: totalGroupSpend,
-                          prefix: cs,
-                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: Theme.of(context).colorScheme.primary,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.green.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.green.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.check_circle,
+                                  size: 15, color: Colors.green),
+                              SizedBox(width: 5),
+                              Text(
+                                'All Settled',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.green,
+                                ),
                               ),
-                        ),
-                        Text(
-                          '${expenseTxns.length} ${expenseTxns.length == 1 ? 'expense' : 'expenses'} tracked${settledCount > 0 ? '  •  $settledCount settled' : ''}',
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                              ),
+                            ],
+                          ),
                         ),
                       ],
+                      const SizedBox(height: 8),
+                      Text(
+                        'Total Spend',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              letterSpacing: 0.4,
+                            ),
+                      ),
+                      AnimatedCountUp(
+                        value: totalGroupSpend,
+                        prefix: cs,
+                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: allSettled
+                                  ? Colors.green
+                                  : Theme.of(context).colorScheme.primary,
+                            ),
+                      ),
+                      Text(
+                        '${expenseTxns.length} ${expenseTxns.length == 1 ? 'expense' : 'expenses'} tracked${settledCount > 0 ? '  •  $settledCount settled' : ''}',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                      ),
                       const SizedBox(height: 10),
                       Wrap(
                         spacing: 8,
@@ -303,14 +342,37 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                                               : null,
                                     ),
                               ),
-                              Text(
-                                isPositive
-                                    ? 'is owed'
-                                    : isNegative
-                                        ? 'owes'
-                                        : 'settled',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
+                              if (!isPositive && !isNegative)
+                                Container(
+                                  margin: const EdgeInsets.only(top: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.check_circle,
+                                          size: 12, color: Colors.green),
+                                      SizedBox(width: 3),
+                                      Text(
+                                        'Settled',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.green,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              else
+                                Text(
+                                  isPositive ? 'is owed' : 'owes',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
                             ],
                           ),
                         ],
