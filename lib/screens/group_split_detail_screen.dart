@@ -387,7 +387,8 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                     ),
                   ),
                 ),
-              ] else if (transactions.isNotEmpty) ...[
+              ] else if (transactions.isNotEmpty &&
+                  balances.values.every((b) => b.netBalance.abs() <= 0.005)) ...[
                 const SizedBox(height: 16),
                 Card(
                   color: const Color(0xFF10B981).withValues(alpha: 0.12),

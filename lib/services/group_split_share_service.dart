@@ -628,7 +628,7 @@ class GroupSplitShareService {
           b.writeln('   ${handles.formattedSummary()}');
         }
       }
-    } else if (transactions.isNotEmpty) {
+    } else if (GroupSplitService.isAllSettled(transactions)) {
       b.writeln();
       b.writeln('Status: All settled!');
     }
