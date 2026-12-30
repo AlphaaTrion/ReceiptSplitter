@@ -32,9 +32,16 @@ class GroupSplitSummary {
     Map<String, List<String>> mergedGroups,
   ) {
     if (transactions.isEmpty) return false;
-    if (mergedGroups.isEmpty) return isAllSettled;
+    final activeMerges = <String, List<String>>{};
+    for (final entry in mergedGroups.entries) {
+      final valid = entry.value.where((m) => members.contains(m)).toList();
+      if (valid.length >= 2) {
+        activeMerges[entry.key] = valid;
+      }
+    }
+    if (activeMerges.isEmpty) return isAllSettled;
     final raw = GroupSplitService.getBalances(transactions);
-    final merged = GroupSplitService.applyMerges(raw, members, mergedGroups);
+    final merged = GroupSplitService.applyMerges(raw, members, activeMerges);
     return GroupSplitService.isAllSettledFromBalances(merged);
   }
 }
