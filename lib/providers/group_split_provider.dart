@@ -113,6 +113,30 @@ class GroupSplitProvider extends ChangeNotifier {
     return id;
   }
 
+  Future<int> recordSettlement({
+    required int groupSplitId,
+    required String fromPerson,
+    required String toPerson,
+    required double amount,
+  }) async {
+    final settlementTxn = GroupSplitTransaction(
+      groupSplitId: groupSplitId,
+      description: 'Settled: $fromPerson → $toPerson',
+      totalAmount: amount,
+      payerPersonName: fromPerson,
+      sourceType: TransactionSourceType.settlement,
+      shares: [
+        GroupSplitTransactionShare(
+          transactionId: 0,
+          personName: toPerson,
+          owedAmount: amount,
+          paidAmount: 0,
+        ),
+      ],
+    );
+    return addTransaction(settlementTxn);
+  }
+
   Future<void> deleteTransaction(int transactionId, int groupSplitId) async {
     _currentTransactions.removeWhere((t) => t.id == transactionId);
     notifyListeners();

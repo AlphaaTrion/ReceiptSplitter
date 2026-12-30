@@ -59,7 +59,9 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
 
     final balances = provider.getBalances();
     final settlements = provider.getSettlementPlan();
-    final totalGroupSpend = transactions.fold<double>(0, (s, t) => s + t.totalAmount);
+    final expenseTxns = transactions.where((t) => !t.isSettlement).toList();
+    final settledCount = transactions.length - expenseTxns.length;
+    final totalGroupSpend = expenseTxns.fold<double>(0, (s, t) => s + t.totalAmount);
     final balanceEntries = members
         .map((m) => BalanceBarEntry(
               name: m,
@@ -124,7 +126,7 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                               ),
                         ),
                         Text(
-                          '${transactions.length} ${transactions.length == 1 ? 'expense' : 'expenses'} tracked',
+                          '${expenseTxns.length} ${expenseTxns.length == 1 ? 'expense' : 'expenses'} tracked${settledCount > 0 ? '  •  $settledCount settled' : ''}',
                           style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
@@ -257,7 +259,7 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                   );
                 }),
 
-              // Who Owes Who section
+              // Who Owes Who / All Settled section
               if (settlements.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Text('Who Owes Who',
@@ -274,59 +276,164 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                       children: settlements.map((s) {
                         return Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Row(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              PersonAvatar(
-                                  name: s.fromPerson, size: 32, fontSize: 12),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: RichText(
-                                  text: TextSpan(
-                                    style: Theme.of(context).textTheme.bodyMedium,
-                                    children: [
-                                      TextSpan(
-                                          text: s.fromPerson,
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.bold)),
-                                      const TextSpan(text: ' pays '),
-                                      TextSpan(
-                                          text: s.toPerson,
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.bold)),
-                                    ],
+                              Row(
+                                children: [
+                                  PersonAvatar(
+                                      name: s.fromPerson, size: 32, fontSize: 12),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: RichText(
+                                      text: TextSpan(
+                                        style: Theme.of(context).textTheme.bodyMedium,
+                                        children: [
+                                          TextSpan(
+                                              text: s.fromPerson,
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.bold)),
+                                          const TextSpan(text: ' pays '),
+                                          TextSpan(
+                                              text: s.toPerson,
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.bold)),
+                                        ],
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  Text('$cs${s.amount.toStringAsFixed(2)}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium
+                                          ?.copyWith(fontWeight: FontWeight.bold)),
+                                ],
                               ),
-                              Text('$cs${s.amount.toStringAsFixed(2)}',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.bold)),
-                              const SizedBox(width: 8),
-                              FilledButton.tonal(
-                                style: FilledButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12, vertical: 6),
-                                  minimumSize: Size.zero,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
-                                onPressed: () => showPaymentSheet(
-                                  context: context,
-                                  recipientName: s.toPerson,
-                                  amount: s.amount,
-                                  currencySymbol: cs,
-                                  memo: groupSplit.name,
-                                ),
-                                child: const Text('Pay',
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 13)),
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: const Color(0xFF059669),
+                                      side: const BorderSide(color: Color(0xFF10B981)),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 6),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    icon: const Icon(Icons.check_circle_outline, size: 16),
+                                    label: const Text('Mark Settled',
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 12)),
+                                    onPressed: () async {
+                                      final messenger = ScaffoldMessenger.of(context);
+                                      final insertedId = await provider.recordSettlement(
+                                        groupSplitId: groupSplit.id!,
+                                        fromPerson: s.fromPerson,
+                                        toPerson: s.toPerson,
+                                        amount: s.amount,
+                                      );
+                                      messenger.clearSnackBars();
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          behavior: SnackBarBehavior.floating,
+                                          duration: const Duration(seconds: 6),
+                                          content: Text(
+                                            'Marked ${s.fromPerson} → ${s.toPerson} ($cs${s.amount.toStringAsFixed(2)}) as settled',
+                                          ),
+                                          action: SnackBarAction(
+                                            label: 'Undo',
+                                            onPressed: () {
+                                              provider.deleteTransaction(
+                                                insertedId,
+                                                groupSplit.id!,
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                  const SizedBox(width: 8),
+                                  FilledButton.tonal(
+                                    style: FilledButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 12, vertical: 6),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    onPressed: () => showPaymentSheet(
+                                      context: context,
+                                      recipientName: s.toPerson,
+                                      amount: s.amount,
+                                      currencySymbol: cs,
+                                      memo: groupSplit.name,
+                                    ),
+                                    child: const Text('Pay',
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 13)),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
                         );
                       }).toList(),
+                    ),
+                  ),
+                ),
+              ] else if (transactions.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Card(
+                  color: const Color(0xFF10B981).withValues(alpha: 0.12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 14),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.check_circle,
+                            color: Color(0xFF10B981), size: 28),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'All Settled!',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: const Color(0xFF059669),
+                                    ),
+                              ),
+                              Text(
+                                'Everyone is square — no balances remaining.',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -352,6 +459,7 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                     .format(DateTime.fromMillisecondsSinceEpoch(txn.createdAt));
                 final isReceipt =
                     txn.sourceType == TransactionSourceType.receipt;
+                final isSettlement = txn.isSettlement;
                 return Dismissible(
                   key: ValueKey('txn_${txn.id}_${txn.createdAt}'),
                   direction: DismissDirection.endToStart,
@@ -409,11 +517,15 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                           Row(
                             children: [
                               Icon(
-                                isReceipt
-                                    ? Icons.receipt_long
-                                    : Icons.edit_note,
+                                isSettlement
+                                    ? Icons.check_circle
+                                    : isReceipt
+                                        ? Icons.receipt_long
+                                        : Icons.edit_note,
                                 size: 20,
-                                color: Theme.of(context).colorScheme.primary,
+                                color: isSettlement
+                                    ? const Color(0xFF10B981)
+                                    : Theme.of(context).colorScheme.primary,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -424,19 +536,46 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                                         ?.copyWith(
                                             fontWeight: FontWeight.bold)),
                               ),
+                              if (isSettlement) ...[
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 2),
+                                  margin: const EdgeInsets.only(right: 8),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF10B981)
+                                        .withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Text(
+                                    'SETTLED',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF059669),
+                                    ),
+                                  ),
+                                ),
+                              ],
                               Text('$cs${txn.totalAmount.toStringAsFixed(2)}',
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleSmall
-                                      ?.copyWith(fontWeight: FontWeight.bold)),
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: isSettlement
+                                            ? const Color(0xFF059669)
+                                            : null,
+                                      )),
                             ],
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Paid by ${txn.payerPersonName} | $dateStr',
+                            isSettlement
+                                ? 'Settlement recorded  •  $dateStr  (swipe to undo)'
+                                : 'Paid by ${txn.payerPersonName} | $dateStr',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
-                          if (txn.shares.isNotEmpty) ...[
+                          if (!isSettlement && txn.shares.isNotEmpty) ...[
                             const SizedBox(height: 4),
                             Wrap(
                               spacing: 4,

@@ -222,6 +222,57 @@ void main() {
       expect(text, contains('• Alice: +\$200.00'));
     });
 
+    test('settlement transactions clear balances without inflating total spend', () {
+      final settledTxns = [
+        ...transactions,
+        GroupSplitTransaction(
+          id: 2,
+          groupSplitId: 1,
+          description: 'Settled: Bob → Alice',
+          totalAmount: 100.0,
+          payerPersonName: 'Bob',
+          sourceType: TransactionSourceType.settlement,
+          shares: [
+            GroupSplitTransactionShare(
+              transactionId: 2,
+              personName: 'Alice',
+              owedAmount: 100.0,
+              paidAmount: 0.0,
+            ),
+          ],
+        ),
+        GroupSplitTransaction(
+          id: 3,
+          groupSplitId: 1,
+          description: 'Settled: Charlie → Alice',
+          totalAmount: 100.0,
+          payerPersonName: 'Charlie',
+          sourceType: TransactionSourceType.settlement,
+          shares: [
+            GroupSplitTransactionShare(
+              transactionId: 3,
+              personName: 'Alice',
+              owedAmount: 100.0,
+              paidAmount: 0.0,
+            ),
+          ],
+        ),
+      ];
+
+      final text = GroupSplitShareService.buildFormattedText(
+        groupSplit: groupSplit,
+        transactions: settledTxns,
+        members: members,
+        profileName: 'Weekend Crew',
+        currencySymbol: '\$',
+      );
+
+      expect(text, contains('Total Spent: \$300.00'));
+      expect(text, contains('1 expenses'));
+      expect(text, contains('Status: All settled!'));
+      expect(text, isNot(contains('How to Settle Up:')));
+    });
+
     test('buildPdfBytes generates a valid PDF document', () async {
       final bytes = await GroupSplitShareService.buildPdfBytes(
         groupSplit: groupSplit,

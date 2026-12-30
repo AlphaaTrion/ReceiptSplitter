@@ -14,6 +14,7 @@ class SettingsProvider extends ChangeNotifier {
   ZelleBankApp _zelleBankApp = ZelleBankApp.none;
   String? _zelleCustomTarget;
   Map<String, PersonPaymentHandles> _paymentHandles = {};
+  Map<int, Set<String>> _settledHistoryEntries = {};
 
   Currency get currency => _currency;
   String get currencySymbol => _currency.symbol;
@@ -31,6 +32,16 @@ class SettingsProvider extends ChangeNotifier {
 
   PersonPaymentHandles? getPaymentHandles(String personName) {
     return _paymentHandles[_normalizeKey(personName)];
+  }
+
+  bool isHistoryPersonSettled(int historyId, String personName) {
+    final people = _settledHistoryEntries[historyId];
+    if (people == null) return false;
+    return people.contains(_normalizeKey(personName));
+  }
+
+  int settledHistoryCount(int historyId) {
+    return _settledHistoryEntries[historyId]?.length ?? 0;
   }
 
   Future<void> loadSettings() async {
@@ -56,6 +67,24 @@ class SettingsProvider extends ChangeNotifier {
         );
       } catch (_) {
         _paymentHandles = {};
+      }
+    }
+
+    final settledJson = prefs.getString('settled_history_entries');
+    if (settledJson != null && settledJson.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(settledJson) as Map<String, dynamic>;
+        _settledHistoryEntries = {};
+        for (final entry in decoded.entries) {
+          final id = int.tryParse(entry.key);
+          if (id != null && entry.value is List) {
+            _settledHistoryEntries[id] = (entry.value as List)
+                .map((e) => e.toString().toLowerCase())
+                .toSet();
+          }
+        }
+      } catch (_) {
+        _settledHistoryEntries = {};
       }
     }
 
@@ -125,6 +154,27 @@ class SettingsProvider extends ChangeNotifier {
       _paymentHandles.map((k, v) => MapEntry(k, v.toJson())),
     );
     await prefs.setString('payment_handles', encoded);
+    notifyListeners();
+  }
+
+  Future<void> toggleHistoryPersonSettled(int historyId, String personName) async {
+    final key = _normalizeKey(personName);
+    final current = Set<String>.from(_settledHistoryEntries[historyId] ?? {});
+    if (current.contains(key)) {
+      current.remove(key);
+    } else {
+      current.add(key);
+    }
+    if (current.isEmpty) {
+      _settledHistoryEntries.remove(historyId);
+    } else {
+      _settledHistoryEntries[historyId] = current;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final encoded = jsonEncode(
+      _settledHistoryEntries.map((k, v) => MapEntry(k.toString(), v.toList())),
+    );
+    await prefs.setString('settled_history_entries', encoded);
     notifyListeners();
   }
 

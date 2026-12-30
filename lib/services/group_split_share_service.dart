@@ -195,7 +195,8 @@ class GroupSplitShareService {
   }) async {
     final balances = GroupSplitService.getBalances(transactions);
     final settlements = GroupSplitService.getSettlementPlan(transactions);
-    final totalSpend = transactions.fold<double>(0, (sum, t) => sum + t.totalAmount);
+    final expenseTxns = transactions.where((t) => !t.isSettlement).toList();
+    final totalSpend = expenseTxns.fold<double>(0, (sum, t) => sum + t.totalAmount);
     final avgPerPerson = members.isNotEmpty ? totalSpend / members.length : 0.0;
     final maxAbsNet = members.fold<double>(
       0.0,
@@ -301,7 +302,7 @@ class GroupSplitShareService {
               pw.SizedBox(width: 10),
               _kpiCard(
                 'Expenses',
-                '${transactions.length}',
+                '${expenseTxns.length}',
               ),
               pw.SizedBox(width: 10),
               _kpiCard(
@@ -472,7 +473,9 @@ class GroupSplitShareService {
                   .format(DateTime.fromMillisecondsSinceEpoch(txn.createdAt));
               final sourceTag = txn.sourceType == TransactionSourceType.receipt
                   ? 'RECEIPT'
-                  : 'MANUAL';
+                  : txn.sourceType == TransactionSourceType.settlement
+                      ? 'SETTLED'
+                      : 'MANUAL';
 
               return pw.Container(
                 margin: const pw.EdgeInsets.only(bottom: 8),
@@ -606,11 +609,12 @@ class GroupSplitShareService {
   }) {
     final balances = GroupSplitService.getBalances(transactions);
     final settlements = GroupSplitService.getSettlementPlan(transactions);
-    final totalSpend = transactions.fold<double>(0, (sum, t) => sum + t.totalAmount);
+    final expenseTxns = transactions.where((t) => !t.isSettlement).toList();
+    final totalSpend = expenseTxns.fold<double>(0, (sum, t) => sum + t.totalAmount);
 
     final b = StringBuffer();
     b.writeln('${groupSplit.name} — Bill Split Summary');
-    b.writeln('$profileName  •  ${members.length} members  •  ${transactions.length} expenses');
+    b.writeln('$profileName  •  ${members.length} members  •  ${expenseTxns.length} expenses');
     b.writeln('Total Spent: $currencySymbol${totalSpend.toStringAsFixed(2)}');
 
     if (settlements.isNotEmpty) {
@@ -624,6 +628,9 @@ class GroupSplitShareService {
           b.writeln('   ${handles.formattedSummary()}');
         }
       }
+    } else if (transactions.isNotEmpty) {
+      b.writeln();
+      b.writeln('Status: All settled!');
     }
 
     if (members.isNotEmpty) {
@@ -684,7 +691,7 @@ class GroupSplitShareService {
         'totalAmount': txn.totalAmount,
         'payerPersonName': txn.payerPersonName,
         'createdAt': txn.createdAt,
-        'sourceType': txn.sourceType == TransactionSourceType.receipt ? 'RECEIPT' : 'MANUAL',
+        'sourceType': txn.sourceType.toDbString(),
         'shares': txn.shares.map((share) => {
           'personName': share.personName,
           'owedAmount': share.owedAmount,

@@ -285,9 +285,7 @@ class _GroupSplitsListScreenState extends State<GroupSplitsListScreen> {
           totalAmount: (txnMap['totalAmount'] as num).toDouble(),
           payerPersonName: txnMap['payerPersonName'] as String,
           createdAt: txnMap['createdAt'] as int?,
-          sourceType: (txnMap['sourceType'] as String) == 'RECEIPT'
-              ? TransactionSourceType.receipt
-              : TransactionSourceType.manual,
+          sourceType: TransactionSourceType.fromDbString(txnMap['sourceType'] as String?),
           shares: sharesList,
         );
         await groupSplitProvider.addTransaction(txn);

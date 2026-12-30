@@ -29,6 +29,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
   bool _addedToGroupSplit = false;
   // Couples mode: maps a merged person to the list of people they include
   final Map<String, List<String>> _mergedGroups = {};
+  final Set<String> _settledKeys = {};
 
   void _saveToHistory() {
     final receipt = context.read<ReceiptProvider>();
@@ -494,7 +495,10 @@ class _SummaryScreenState extends State<SummaryScreen> {
                 final canPayPayer = payer != null &&
                     payer != entry.key &&
                     reimburseAmount > 0.005;
-                final barColor = ChartPalette.forIndex(i);
+                final isSettled = _settledKeys.contains(entry.key);
+                final barColor = isSettled
+                    ? const Color(0xFF10B981)
+                    : ChartPalette.forIndex(i);
                 return StaggeredFadeSlide(
                   index: i + 2,
                   child: Card(
@@ -545,35 +549,104 @@ class _SummaryScreenState extends State<SummaryScreen> {
                                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                                           fontWeight: FontWeight.bold,
                                           color: barColor,
+                                          decoration: isSettled
+                                              ? TextDecoration.lineThrough
+                                              : null,
                                         ),
                                   ),
-                                  if (canPayPayer)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 4),
-                                      child: FilledButton.tonal(
-                                        style: FilledButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 10, vertical: 4),
-                                          minimumSize: Size.zero,
-                                          tapTargetSize:
-                                              MaterialTapTargetSize.shrinkWrap,
-                                        ),
-                                        onPressed: () => showPaymentSheet(
-                                          context: context,
-                                          recipientName: payer,
-                                          amount: reimburseAmount,
-                                          currencySymbol: cs,
-                                          memo: receipt.groupName,
-                                        ),
-                                        child: Text(
-                                          'Pay $payer',
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w700,
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: Wrap(
+                                      spacing: 6,
+                                      runSpacing: 4,
+                                      alignment: WrapAlignment.end,
+                                      children: [
+                                        InkWell(
+                                          borderRadius: BorderRadius.circular(16),
+                                          onTap: () {
+                                            setState(() {
+                                              if (isSettled) {
+                                                _settledKeys.remove(entry.key);
+                                              } else {
+                                                _settledKeys.add(entry.key);
+                                              }
+                                            });
+                                          },
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 4),
+                                            decoration: BoxDecoration(
+                                              color: isSettled
+                                                  ? const Color(0xFF10B981)
+                                                      .withValues(alpha: 0.15)
+                                                  : Theme.of(context)
+                                                      .colorScheme
+                                                      .surfaceContainerHighest,
+                                              borderRadius:
+                                                  BorderRadius.circular(16),
+                                              border: isSettled
+                                                  ? Border.all(
+                                                      color: const Color(0xFF10B981))
+                                                  : null,
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Icon(
+                                                  isSettled
+                                                      ? Icons.check_circle
+                                                      : Icons.check_circle_outline,
+                                                  size: 14,
+                                                  color: isSettled
+                                                      ? const Color(0xFF059669)
+                                                      : Theme.of(context)
+                                                          .colorScheme
+                                                          .onSurfaceVariant,
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  isSettled ? 'Settled' : 'Settle',
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: isSettled
+                                                        ? const Color(0xFF059669)
+                                                        : Theme.of(context)
+                                                            .colorScheme
+                                                            .onSurfaceVariant,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
-                                      ),
+                                        if (canPayPayer && !isSettled)
+                                          FilledButton.tonal(
+                                            style: FilledButton.styleFrom(
+                                              padding: const EdgeInsets.symmetric(
+                                                  horizontal: 10, vertical: 4),
+                                              minimumSize: Size.zero,
+                                              tapTargetSize:
+                                                  MaterialTapTargetSize.shrinkWrap,
+                                            ),
+                                            onPressed: () => showPaymentSheet(
+                                              context: context,
+                                              recipientName: payer,
+                                              amount: reimburseAmount,
+                                              currencySymbol: cs,
+                                              memo: receipt.groupName,
+                                            ),
+                                            child: Text(
+                                              'Pay $payer',
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
                                     ),
+                                  ),
                                 ],
                               ),
                             ],
