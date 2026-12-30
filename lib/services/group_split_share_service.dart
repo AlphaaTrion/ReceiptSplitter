@@ -677,8 +677,9 @@ class GroupSplitShareService {
     required List<String> members,
     required String profileName,
   }) async {
+    final hasSettlements = transactions.any((t) => t.isSettlement);
     final exportData = {
-      'version': 1,
+      'version': hasSettlements ? 2 : 1,
       'exportedAt': DateTime.now().millisecondsSinceEpoch,
       'groupSplit': {
         'name': groupSplit.name,
@@ -717,7 +718,8 @@ class GroupSplitShareService {
   static Map<String, dynamic>? parseImportFile(String jsonStr) {
     try {
       final data = jsonDecode(jsonStr) as Map<String, dynamic>;
-      if (data['version'] != 1) return null;
+      final version = data['version'];
+      if (version != 1 && version != 2) return null;
       if (data['groupSplit'] == null) return null;
       if (data['transactions'] == null) return null;
       return data;
