@@ -81,7 +81,7 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
         : balances.keys.toList();
     final settlements = GroupSplitService.getSettlementPlanFromBalances(balances);
     final allSettled = transactions.isNotEmpty &&
-        balances.values.every((b) => b.netBalance.abs() <= 0.005);
+        GroupSplitService.isAllSettledFromBalances(balances);
     final expenseTxns = transactions.where((t) => !t.isSettlement).toList();
     final settledCount = transactions.length - expenseTxns.length;
     final totalGroupSpend = expenseTxns.fold<double>(0, (s, t) => s + t.totalAmount);

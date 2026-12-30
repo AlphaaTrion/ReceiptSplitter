@@ -77,11 +77,18 @@ class GroupSplitService {
     return result;
   }
 
-  /// True only when there are transactions and every member's net balance is ~0.
+  /// True only when there are transactions, no transfers remain, and every
+  /// member's net balance is within 1-cent rounding tolerance.
   static bool isAllSettled(List<GroupSplitTransaction> transactions) {
     if (transactions.isEmpty) return false;
     final balances = getBalances(transactions);
-    return balances.values.every((b) => b.netBalance.abs() <= 0.005);
+    return isAllSettledFromBalances(balances);
+  }
+
+  static bool isAllSettledFromBalances(Map<String, PersonBalance> balances) {
+    if (balances.isEmpty) return false;
+    return getSettlementPlanFromBalances(balances).isEmpty &&
+        balances.values.every((b) => b.netBalance.abs() <= 0.015);
   }
 
   /// Combine merged groups (Couples Mode) into single [PersonBalance] entries.
