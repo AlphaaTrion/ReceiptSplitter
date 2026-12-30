@@ -4,12 +4,14 @@ class PersonBalance {
   final String personName;
   final double totalPaid;
   final double totalOwed;
-  double get netBalance => totalPaid - totalOwed;
+  final double settledNet;
+  double get netBalance => (totalPaid - totalOwed) + settledNet;
 
   PersonBalance({
     required this.personName,
     this.totalPaid = 0,
     this.totalOwed = 0,
+    this.settledNet = 0,
   });
 }
 
@@ -29,20 +31,30 @@ class GroupSplitService {
   /// Calculate net balance per person across all transactions in a group split.
   /// Positive balance = person is owed money (overpaid).
   /// Negative balance = person owes money (underpaid).
+  /// Settlement transactions adjust [settledNet] without inflating expense [totalPaid]/[totalOwed].
   static Map<String, PersonBalance> getBalances(List<GroupSplitTransaction> transactions) {
-    final balances = <String, double>{};
     final totalPaid = <String, double>{};
     final totalOwed = <String, double>{};
+    final settledNet = <String, double>{};
 
     for (final txn in transactions) {
-      // The payer paid the total amount
-      totalPaid[txn.payerPersonName] =
-          (totalPaid[txn.payerPersonName] ?? 0) + txn.totalAmount;
+      if (txn.isSettlement) {
+        settledNet[txn.payerPersonName] =
+            (settledNet[txn.payerPersonName] ?? 0) + txn.totalAmount;
+        for (final share in txn.shares) {
+          settledNet[share.personName] =
+              (settledNet[share.personName] ?? 0) - share.owedAmount;
+        }
+      } else {
+        // The payer paid the total expense amount
+        totalPaid[txn.payerPersonName] =
+            (totalPaid[txn.payerPersonName] ?? 0) + txn.totalAmount;
 
-      // Each person owes their share
-      for (final share in txn.shares) {
-        totalOwed[share.personName] =
-            (totalOwed[share.personName] ?? 0) + share.owedAmount;
+        // Each person owes their expense share
+        for (final share in txn.shares) {
+          totalOwed[share.personName] =
+              (totalOwed[share.personName] ?? 0) + share.owedAmount;
+        }
       }
     }
 
@@ -50,6 +62,7 @@ class GroupSplitService {
     final allPersons = <String>{};
     allPersons.addAll(totalPaid.keys);
     allPersons.addAll(totalOwed.keys);
+    allPersons.addAll(settledNet.keys);
 
     final result = <String, PersonBalance>{};
     for (final person in allPersons) {
@@ -57,18 +70,65 @@ class GroupSplitService {
         personName: person,
         totalPaid: totalPaid[person] ?? 0,
         totalOwed: totalOwed[person] ?? 0,
+        settledNet: settledNet[person] ?? 0,
       );
     }
 
     return result;
   }
 
-  /// Compute minimal settlement payments using greedy algorithm.
-  /// Returns a list of payments that settle all debts.
-  static List<SettlementPayment> getSettlementPlan(List<GroupSplitTransaction> transactions) {
+  /// True only when there are transactions and every member's net balance is ~0.
+  static bool isAllSettled(List<GroupSplitTransaction> transactions) {
+    if (transactions.isEmpty) return false;
     final balances = getBalances(transactions);
-    
-    // Build list of net balances (positive = owed money, negative = owes money)
+    return balances.values.every((b) => b.netBalance.abs() <= 0.005);
+  }
+
+  /// Combine merged groups (Couples Mode) into single [PersonBalance] entries.
+  static Map<String, PersonBalance> applyMerges(
+    Map<String, PersonBalance> balances,
+    List<String> allMembers,
+    Map<String, List<String>> mergedGroups,
+  ) {
+    final mergedMembers = <String>{};
+    for (final group in mergedGroups.values) {
+      mergedMembers.addAll(group);
+    }
+
+    final result = <String, PersonBalance>{};
+    final orderedKeys = <String>{...allMembers, ...balances.keys};
+    for (final member in orderedKeys) {
+      if (!mergedMembers.contains(member)) {
+        result[member] = balances[member] ?? PersonBalance(personName: member);
+      }
+    }
+
+    for (final entry in mergedGroups.entries) {
+      double paid = 0;
+      double owed = 0;
+      double settled = 0;
+      for (final m in entry.value) {
+        final b = balances[m];
+        if (b != null) {
+          paid += b.totalPaid;
+          owed += b.totalOwed;
+          settled += b.settledNet;
+        }
+      }
+      result[entry.key] = PersonBalance(
+        personName: entry.key,
+        totalPaid: paid,
+        totalOwed: owed,
+        settledNet: settled,
+      );
+    }
+    return result;
+  }
+
+  /// Compute minimal settlement payments from a precomputed balance map.
+  static List<SettlementPayment> getSettlementPlanFromBalances(
+    Map<String, PersonBalance> balances,
+  ) {
     final nets = <String, double>{};
     for (final entry in balances.entries) {
       final net = entry.value.netBalance;
@@ -78,24 +138,20 @@ class GroupSplitService {
     }
 
     final payments = <SettlementPayment>[];
-
-    // Separate into debtors (negative balance) and creditors (positive balance)
     final debtors = <MapEntry<String, double>>[];
     final creditors = <MapEntry<String, double>>[];
 
     for (final entry in nets.entries) {
       if (entry.value < -0.005) {
-        debtors.add(MapEntry(entry.key, -entry.value)); // Make positive for easier math
+        debtors.add(MapEntry(entry.key, -entry.value));
       } else if (entry.value > 0.005) {
         creditors.add(MapEntry(entry.key, entry.value));
       }
     }
 
-    // Sort by amount descending for greedy matching
     debtors.sort((a, b) => b.value.compareTo(a.value));
     creditors.sort((a, b) => b.value.compareTo(a.value));
 
-    // Greedy settlement: match largest debtor with largest creditor
     int di = 0;
     int ci = 0;
     final debtAmounts = debtors.map((e) => e.value).toList();
@@ -122,5 +178,11 @@ class GroupSplitService {
     }
 
     return payments;
+  }
+
+  /// Compute minimal settlement payments using greedy algorithm.
+  /// Returns a list of payments that settle all debts.
+  static List<SettlementPayment> getSettlementPlan(List<GroupSplitTransaction> transactions) {
+    return getSettlementPlanFromBalances(getBalances(transactions));
   }
 }
