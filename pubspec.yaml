@@ -1,7 +1,7 @@
 name: bill_split
 description: "Bill Split - Split receipts easily with friends"
 publish_to: 'none'
-version: 1.4.0+5
+version: 1.4.0+6
 
 environment:
   sdk: ^3.11.1
