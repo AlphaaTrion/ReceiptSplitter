@@ -25,6 +25,7 @@ class GroupSplitDetailScreen extends StatefulWidget {
 
 class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
   int? _groupSplitId;
+  final Set<String> _settlingKeys = {};
 
   @override
   void didChangeDependencies() {
@@ -274,6 +275,9 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                     padding: const EdgeInsets.all(12),
                     child: Column(
                       children: settlements.map((s) {
+                        final settleKey =
+                            '${s.fromPerson}->${s.toPerson}:${s.amount.toStringAsFixed(2)}';
+                        final isSettling = _settlingKeys.contains(settleKey);
                         return Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Column(
@@ -328,34 +332,51 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                                         style: TextStyle(
                                             fontWeight: FontWeight.w700,
                                             fontSize: 12)),
-                                    onPressed: () async {
-                                      final messenger = ScaffoldMessenger.of(context);
-                                      final insertedId = await provider.recordSettlement(
-                                        groupSplitId: groupSplit.id!,
-                                        fromPerson: s.fromPerson,
-                                        toPerson: s.toPerson,
-                                        amount: s.amount,
-                                      );
-                                      messenger.clearSnackBars();
-                                      messenger.showSnackBar(
-                                        SnackBar(
-                                          behavior: SnackBarBehavior.floating,
-                                          duration: const Duration(seconds: 6),
-                                          content: Text(
-                                            'Marked ${s.fromPerson} → ${s.toPerson} ($cs${s.amount.toStringAsFixed(2)}) as settled',
-                                          ),
-                                          action: SnackBarAction(
-                                            label: 'Undo',
-                                            onPressed: () {
-                                              provider.deleteTransaction(
-                                                insertedId,
-                                                groupSplit.id!,
+                                    onPressed: isSettling
+                                        ? null
+                                        : () async {
+                                            setState(() =>
+                                                _settlingKeys.add(settleKey));
+                                            try {
+                                              final messenger =
+                                                  ScaffoldMessenger.of(context);
+                                              final insertedId = await provider
+                                                  .recordSettlement(
+                                                groupSplitId: groupSplit.id!,
+                                                fromPerson: s.fromPerson,
+                                                toPerson: s.toPerson,
+                                                amount: s.amount,
                                               );
-                                            },
-                                          ),
-                                        ),
-                                      );
-                                    },
+                                              if (!mounted) return;
+                                              messenger.clearSnackBars();
+                                              messenger.showSnackBar(
+                                                SnackBar(
+                                                  behavior:
+                                                      SnackBarBehavior.floating,
+                                                  duration: const Duration(
+                                                      seconds: 6),
+                                                  content: Text(
+                                                    'Marked ${s.fromPerson} → ${s.toPerson} ($cs${s.amount.toStringAsFixed(2)}) as settled',
+                                                  ),
+                                                  action: SnackBarAction(
+                                                    label: 'Undo',
+                                                    onPressed: () {
+                                                      provider
+                                                          .deleteTransaction(
+                                                        insertedId,
+                                                        groupSplit.id!,
+                                                      );
+                                                    },
+                                                  ),
+                                                ),
+                                              );
+                                            } finally {
+                                              if (mounted) {
+                                                setState(() => _settlingKeys
+                                                    .remove(settleKey));
+                                              }
+                                            }
+                                          },
                                   ),
                                   const SizedBox(width: 8),
                                   FilledButton.tonal(
