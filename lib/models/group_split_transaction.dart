@@ -1,6 +1,32 @@
 import 'dart:convert';
 
-enum TransactionSourceType { receipt, manual }
+enum TransactionSourceType {
+  receipt,
+  manual,
+  settlement;
+
+  String toDbString() {
+    switch (this) {
+      case TransactionSourceType.receipt:
+        return 'RECEIPT';
+      case TransactionSourceType.settlement:
+        return 'SETTLEMENT';
+      case TransactionSourceType.manual:
+        return 'MANUAL';
+    }
+  }
+
+  static TransactionSourceType fromDbString(String? value) {
+    switch (value) {
+      case 'RECEIPT':
+        return TransactionSourceType.receipt;
+      case 'SETTLEMENT':
+        return TransactionSourceType.settlement;
+      default:
+        return TransactionSourceType.manual;
+    }
+  }
+}
 
 class GroupSplitTransaction {
   final int? id;
@@ -12,6 +38,8 @@ class GroupSplitTransaction {
   final TransactionSourceType sourceType;
   final int? sourceId;
   final List<GroupSplitTransactionShare> shares;
+
+  bool get isSettlement => sourceType == TransactionSourceType.settlement;
 
   GroupSplitTransaction({
     this.id,
@@ -33,7 +61,7 @@ class GroupSplitTransaction {
         'totalAmount': totalAmount,
         'payerPersonName': payerPersonName,
         'createdAt': createdAt,
-        'sourceType': sourceType == TransactionSourceType.receipt ? 'RECEIPT' : 'MANUAL',
+        'sourceType': sourceType.toDbString(),
         'sourceId': sourceId,
       };
 
@@ -45,9 +73,7 @@ class GroupSplitTransaction {
         totalAmount: (map['totalAmount'] as num).toDouble(),
         payerPersonName: map['payerPersonName'] as String,
         createdAt: map['createdAt'] as int,
-        sourceType: (map['sourceType'] as String) == 'RECEIPT'
-            ? TransactionSourceType.receipt
-            : TransactionSourceType.manual,
+        sourceType: TransactionSourceType.fromDbString(map['sourceType'] as String?),
         sourceId: map['sourceId'] as int?,
         shares: shares ?? [],
       );

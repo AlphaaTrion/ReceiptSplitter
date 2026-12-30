@@ -14,18 +14,71 @@ class DeletedGroupSplitSnapshot {
   });
 }
 
+class GroupSplitSummary {
+  final double totalSpend;
+  final int expenseCount;
+  final bool isAllSettled;
+  final List<GroupSplitTransaction> transactions;
+
+  const GroupSplitSummary({
+    required this.totalSpend,
+    required this.expenseCount,
+    required this.isAllSettled,
+    required this.transactions,
+  });
+
+  bool isSettledWithMerges(
+    List<String> members,
+    Map<String, List<String>> mergedGroups,
+  ) {
+    if (transactions.isEmpty) return false;
+    final activeMerges = <String, List<String>>{};
+    for (final entry in mergedGroups.entries) {
+      final valid = entry.value.where((m) => members.contains(m)).toList();
+      if (valid.length >= 2) {
+        activeMerges[entry.key] = valid;
+      }
+    }
+    if (activeMerges.isEmpty) return isAllSettled;
+    final raw = GroupSplitService.getBalances(transactions);
+    final merged = GroupSplitService.applyMerges(raw, members, activeMerges);
+    return GroupSplitService.isAllSettledFromBalances(merged);
+  }
+}
+
 class GroupSplitProvider extends ChangeNotifier {
   final DatabaseService _db = DatabaseService();
   List<GroupSplit> _groupSplits = [];
   List<GroupSplitTransaction> _currentTransactions = [];
   GroupSplit? _currentGroupSplit;
+  final Map<int, GroupSplitSummary> _summaries = {};
 
   List<GroupSplit> get groupSplits => _groupSplits;
   List<GroupSplitTransaction> get currentTransactions => _currentTransactions;
   GroupSplit? get currentGroupSplit => _currentGroupSplit;
+  GroupSplitSummary? getSummary(int? groupSplitId) =>
+      groupSplitId != null ? _summaries[groupSplitId] : null;
+
+  GroupSplitSummary _buildSummary(List<GroupSplitTransaction> txns) {
+    final expenses = txns.where((t) => !t.isSettlement).toList();
+    final total = expenses.fold<double>(0.0, (sum, t) => sum + t.totalAmount);
+    return GroupSplitSummary(
+      totalSpend: total,
+      expenseCount: expenses.length,
+      isAllSettled: GroupSplitService.isAllSettled(txns),
+      transactions: txns,
+    );
+  }
 
   Future<void> loadGroupSplits() async {
     _groupSplits = await _db.getGroupSplits();
+    _summaries.clear();
+    for (final gs in _groupSplits) {
+      if (gs.id != null) {
+        final txns = await _db.getGroupSplitTransactions(gs.id!);
+        _summaries[gs.id!] = _buildSummary(txns);
+      }
+    }
     notifyListeners();
   }
 
@@ -103,6 +156,7 @@ class GroupSplitProvider extends ChangeNotifier {
   Future<void> loadTransactions(int groupSplitId) async {
     _currentGroupSplit = await _db.getGroupSplit(groupSplitId);
     _currentTransactions = await _db.getGroupSplitTransactions(groupSplitId);
+    _summaries[groupSplitId] = _buildSummary(_currentTransactions);
     notifyListeners();
   }
 
@@ -111,6 +165,30 @@ class GroupSplitProvider extends ChangeNotifier {
     await loadTransactions(transaction.groupSplitId);
     await loadGroupSplits();
     return id;
+  }
+
+  Future<int> recordSettlement({
+    required int groupSplitId,
+    required String fromPerson,
+    required String toPerson,
+    required double amount,
+  }) async {
+    final settlementTxn = GroupSplitTransaction(
+      groupSplitId: groupSplitId,
+      description: 'Settled: $fromPerson → $toPerson',
+      totalAmount: amount,
+      payerPersonName: fromPerson,
+      sourceType: TransactionSourceType.settlement,
+      shares: [
+        GroupSplitTransactionShare(
+          transactionId: 0,
+          personName: toPerson,
+          owedAmount: amount,
+          paidAmount: 0,
+        ),
+      ],
+    );
+    return addTransaction(settlementTxn);
   }
 
   Future<void> deleteTransaction(int transactionId, int groupSplitId) async {

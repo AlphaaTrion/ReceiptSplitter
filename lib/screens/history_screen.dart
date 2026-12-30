@@ -117,7 +117,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final historyProvider = context.watch<HistoryProvider>();
-    final cs = context.watch<SettingsProvider>().currencySymbol;
+    final settings = context.watch<SettingsProvider>();
+    final cs = settings.currencySymbol;
     final filtered = historyProvider.getFiltered(
       timePeriod: _timePeriod,
       groupName: _groupFilter,
@@ -221,11 +222,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           }
                           final itemIdx = showChart ? index - 1 : index;
                           final entry = filtered[itemIdx];
+                          final settledCount = entry.id == null
+                              ? 0
+                              : entry.members
+                                  .where((m) =>
+                                      settings.isHistoryPersonSettled(entry.id!, m))
+                                  .length;
+                          final isAllSettled = entry.members.isNotEmpty &&
+                              settledCount == entry.members.length;
                           return StaggeredFadeSlide(
                             index: index,
                             child: _HistoryCard(
                               entry: entry,
                               currencySymbol: cs,
+                              settledCount: settledCount,
+                              isAllSettled: isAllSettled,
                               onTap: () => Navigator.pushNamed(context, '/history_detail',
                                   arguments: entry),
                               onDelete: () {
@@ -249,6 +260,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
 class _HistoryCard extends StatelessWidget {
   final SplitHistory entry;
   final String currencySymbol;
+  final int settledCount;
+  final bool isAllSettled;
   final VoidCallback onTap;
   final VoidCallback onDelete;
   final VoidCallback onAddToGroupSplit;
@@ -256,6 +269,8 @@ class _HistoryCard extends StatelessWidget {
   const _HistoryCard({
     required this.entry,
     required this.currencySymbol,
+    required this.settledCount,
+    required this.isAllSettled,
     required this.onTap,
     required this.onDelete,
     required this.onAddToGroupSplit,
@@ -301,8 +316,68 @@ class _HistoryCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(entry.groupName,
-                        style: Theme.of(context).textTheme.titleMedium),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            entry.groupName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        if (isAllSettled) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.green.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.check_circle,
+                                    size: 12, color: Colors.green),
+                                SizedBox(width: 3),
+                                Text(
+                                  'Settled',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.green,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ] else if (settledCount > 0) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .primaryContainer
+                                  .withValues(alpha: 0.7),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '$settledCount/${entry.members.length} settled',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimaryContainer,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                     Text(dateStr,
                         style: Theme.of(context).textTheme.bodySmall),
                     Text('${entry.members.length} people',

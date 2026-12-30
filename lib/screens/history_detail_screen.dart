@@ -157,24 +157,133 @@ class HistoryDetailScreen extends StatelessWidget {
             ],
 
             // Per person breakdown
-            Text('Per Person', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            ...entry.personTotals.entries.toList().asMap().entries.map((mapped) {
-              final idx = mapped.key;
-              final e = mapped.value;
-              return StaggeredFadeSlide(
-                index: idx + 3,
-                child: Card(
-                  margin: const EdgeInsets.only(bottom: 6),
-                  child: ListTile(
-                    leading: PersonAvatar(name: e.key, size: 36, fontSize: 14),
-                    title: Text(e.key, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    trailing: Text('$cs${e.value.toStringAsFixed(2)}',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            )),
+            Builder(builder: (context) {
+              final settings = context.watch<SettingsProvider>();
+              final historyId = entry.id;
+              final allSettled = historyId != null &&
+                  entry.personTotals.isNotEmpty &&
+                  entry.personTotals.keys.every(
+                    (name) => settings.isHistoryPersonSettled(historyId, name),
+                  );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Per Person',
+                          style: Theme.of(context).textTheme.titleMedium),
+                      if (allSettled)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF10B981)
+                                .withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.check_circle,
+                                  size: 14, color: Color(0xFF059669)),
+                              SizedBox(width: 4),
+                              Text(
+                                'All Settled',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF059669),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  ...entry.personTotals.entries
+                      .toList()
+                      .asMap()
+                      .entries
+                      .map((mapped) {
+                    final idx = mapped.key;
+                    final e = mapped.value;
+                    final isSettled = historyId != null &&
+                        settings.isHistoryPersonSettled(historyId, e.key);
+                    return StaggeredFadeSlide(
+                      index: idx + 3,
+                      child: Card(
+                        margin: const EdgeInsets.only(bottom: 6),
+                        child: ListTile(
+                          leading:
+                              PersonAvatar(name: e.key, size: 36, fontSize: 14),
+                          title: Text(
+                            e.key,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              decoration: isSettled
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                            ),
+                          ),
+                          subtitle: historyId != null
+                              ? Text(
+                                  isSettled ? 'Settled' : 'Tap to mark settled',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: isSettled
+                                        ? const Color(0xFF059669)
+                                        : Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                  ),
+                                )
+                              : null,
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '$cs${e.value.toStringAsFixed(2)}',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: isSettled
+                                          ? const Color(0xFF059669)
+                                          : null,
+                                      decoration: isSettled
+                                          ? TextDecoration.lineThrough
+                                          : null,
+                                    ),
+                              ),
+                              if (historyId != null) ...[
+                                const SizedBox(width: 8),
+                                Icon(
+                                  isSettled
+                                      ? Icons.check_circle
+                                      : Icons.check_circle_outline,
+                                  color: isSettled
+                                      ? const Color(0xFF10B981)
+                                      : Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                ),
+                              ],
+                            ],
+                          ),
+                          onTap: historyId != null
+                              ? () => settings.toggleHistoryPersonSettled(
+                                    historyId,
+                                    e.key,
+                                  )
+                              : null,
+                        ),
+                      ),
+                    );
+                  }),
+                ],
               );
             }),
 

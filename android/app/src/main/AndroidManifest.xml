@@ -45,5 +45,39 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="cashapp"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="paypal"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="venmo"/>
+        </intent>
+        <!-- Allow launching user-configured custom Zelle bank apps on Android 11+ -->
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
+        <!-- Popular US bank apps with built-in Zelle support -->
+        <package android:name="com.chase.sig.android"/>
+        <package android:name="com.infonow.bofa"/>
+        <package android:name="com.wf.wellsfargomobile"/>
+        <package android:name="com.citi.citimobile"/>
+        <package android:name="com.konylabs.capitalone"/>
+        <package android:name="com.usbank.mobilebanking"/>
+        <package android:name="com.pnc.ecommerce.mobile"/>
+        <package android:name="com.tdbank"/>
+        <package android:name="com.truist.mobile"/>
+        <package android:name="com.navyfederal.android"/>
+        <package android:name="com.discoverfinancial.mobile"/>
+        <package android:name="com.ally.MobileBanking"/>
     </queries>
 </manifest>
