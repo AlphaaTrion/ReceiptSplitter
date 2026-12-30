@@ -15,6 +15,7 @@ class SettingsProvider extends ChangeNotifier {
   String? _zelleCustomTarget;
   Map<String, PersonPaymentHandles> _paymentHandles = {};
   Map<int, Set<String>> _settledHistoryEntries = {};
+  Map<int, Map<String, List<String>>> _groupSplitMerges = {};
 
   Currency get currency => _currency;
   String get currencySymbol => _currency.symbol;
@@ -42,6 +43,12 @@ class SettingsProvider extends ChangeNotifier {
 
   int settledHistoryCount(int historyId) {
     return _settledHistoryEntries[historyId]?.length ?? 0;
+  }
+
+  Map<String, List<String>> getGroupSplitMerges(int groupSplitId) {
+    final merges = _groupSplitMerges[groupSplitId];
+    if (merges == null) return const {};
+    return merges.map((k, v) => MapEntry(k, List<String>.from(v)));
   }
 
   Future<void> loadSettings() async {
@@ -85,6 +92,30 @@ class SettingsProvider extends ChangeNotifier {
         }
       } catch (_) {
         _settledHistoryEntries = {};
+      }
+    }
+
+    final mergesJson = prefs.getString('group_split_merges');
+    if (mergesJson != null && mergesJson.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(mergesJson) as Map<String, dynamic>;
+        _groupSplitMerges = {};
+        for (final entry in decoded.entries) {
+          final id = int.tryParse(entry.key);
+          if (id != null && entry.value is Map) {
+            final groupMap = <String, List<String>>{};
+            for (final m in (entry.value as Map<String, dynamic>).entries) {
+              if (m.value is List) {
+                groupMap[m.key] = (m.value as List).map((e) => e.toString()).toList();
+              }
+            }
+            if (groupMap.isNotEmpty) {
+              _groupSplitMerges[id] = groupMap;
+            }
+          }
+        }
+      } catch (_) {
+        _groupSplitMerges = {};
       }
     }
 
@@ -193,6 +224,24 @@ class SettingsProvider extends ChangeNotifier {
       _settledHistoryEntries.map((k, v) => MapEntry(k.toString(), v.toList())),
     );
     await prefs.setString('settled_history_entries', encoded);
+    notifyListeners();
+  }
+
+  Future<void> setGroupSplitMerges(
+    int groupSplitId,
+    Map<String, List<String>> merges,
+  ) async {
+    if (merges.isEmpty) {
+      _groupSplitMerges.remove(groupSplitId);
+    } else {
+      _groupSplitMerges[groupSplitId] =
+          merges.map((k, v) => MapEntry(k, List<String>.from(v)));
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final encoded = jsonEncode(
+      _groupSplitMerges.map((k, v) => MapEntry(k.toString(), v)),
+    );
+    await prefs.setString('group_split_merges', encoded);
     notifyListeners();
   }
 

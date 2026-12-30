@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:bill_split/models/group_split.dart';
 import 'package:bill_split/models/group_split_transaction.dart';
+import 'package:bill_split/services/group_split_service.dart';
 import 'package:bill_split/services/group_split_share_service.dart';
 import 'package:bill_split/services/payment_service.dart';
 
@@ -271,6 +272,30 @@ void main() {
       expect(text, contains('1 expenses'));
       expect(text, contains('Status: All settled!'));
       expect(text, isNot(contains('How to Settle Up:')));
+
+      // Verify settlement transfers don't inflate expense shares
+      final balances = GroupSplitService.getBalances(settledTxns);
+      expect(balances['Alice']!.totalPaid, 300.0);
+      expect(balances['Alice']!.totalOwed, 100.0);
+      expect(balances['Alice']!.netBalance, 0.0);
+      expect(GroupSplitService.isAllSettled(settledTxns), isTrue);
+    });
+
+    test('Couples Mode applyMerges combines balances and settlements cleanly', () {
+      final raw = GroupSplitService.getBalances(transactions);
+      final merged = GroupSplitService.applyMerges(
+        raw,
+        members,
+        {'Bob & Charlie': ['Bob', 'Charlie']},
+      );
+      expect(merged['Bob & Charlie']!.netBalance, -200.0);
+      expect(merged['Alice']!.netBalance, 200.0);
+
+      final plan = GroupSplitService.getSettlementPlanFromBalances(merged);
+      expect(plan.length, 1);
+      expect(plan.first.fromPerson, 'Bob & Charlie');
+      expect(plan.first.toPerson, 'Alice');
+      expect(plan.first.amount, 200.0);
     });
 
     test('buildPdfBytes generates a valid PDF document', () async {

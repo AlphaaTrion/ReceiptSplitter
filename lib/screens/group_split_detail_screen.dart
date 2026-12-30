@@ -10,6 +10,7 @@ import '../providers/history_provider.dart';
 import '../models/group_split.dart';
 import '../models/group_split_transaction.dart';
 import '../models/split_history.dart';
+import '../services/group_split_service.dart';
 import '../services/group_split_share_service.dart';
 import '../widgets/person_avatar.dart';
 import '../widgets/motion_widgets.dart';
@@ -40,7 +41,8 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<GroupSplitProvider>();
-    final cs = context.watch<SettingsProvider>().currencySymbol;
+    final settings = context.watch<SettingsProvider>();
+    final cs = settings.currencySymbol;
     final groupSplit = provider.currentGroupSplit;
     final transactions = provider.currentTransactions;
 
@@ -58,12 +60,32 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
         .firstOrNull;
     final members = profile?.members ?? [];
 
-    final balances = provider.getBalances();
-    final settlements = provider.getSettlementPlan();
+    final rawMerges = groupSplit.id != null
+        ? settings.getGroupSplitMerges(groupSplit.id!)
+        : const <String, List<String>>{};
+    // Keep only merges whose members still exist in this group split
+    final mergedGroups = <String, List<String>>{};
+    for (final entry in rawMerges.entries) {
+      final valid = entry.value.where(members.contains).toList();
+      if (valid.length >= 2) {
+        mergedGroups[entry.key] = valid;
+      }
+    }
+
+    final rawBalances = provider.getBalances();
+    final balances = mergedGroups.isEmpty
+        ? rawBalances
+        : GroupSplitService.applyMerges(rawBalances, members, mergedGroups);
+    final displayMembers = mergedGroups.isEmpty
+        ? members
+        : balances.keys.toList();
+    final settlements = GroupSplitService.getSettlementPlanFromBalances(balances);
+    final allSettled = transactions.isNotEmpty &&
+        balances.values.every((b) => b.netBalance.abs() <= 0.005);
     final expenseTxns = transactions.where((t) => !t.isSettlement).toList();
     final settledCount = transactions.length - expenseTxns.length;
     final totalGroupSpend = expenseTxns.fold<double>(0, (s, t) => s + t.totalAmount);
-    final balanceEntries = members
+    final balanceEntries = displayMembers
         .map((m) => BalanceBarEntry(
               name: m,
               netBalance: balances[m]?.netBalance ?? 0.0,
@@ -165,11 +187,32 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
               ],
 
               // Balances section
-              Text('Balances',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold)),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Balances',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold)),
+                  if (groupSplit.id != null &&
+                      (members.length >= 3 || mergedGroups.isNotEmpty))
+                    TextButton.icon(
+                      onPressed: () => _showCouplesDialog(
+                        context,
+                        groupSplit.id!,
+                        members,
+                        mergedGroups,
+                      ),
+                      icon: const Icon(Icons.people, size: 18),
+                      label: Text(
+                        mergedGroups.isEmpty
+                            ? 'Couples Mode'
+                            : 'Couples (${mergedGroups.length})',
+                      ),
+                    ),
+                ],
+              ),
               const SizedBox(height: 8),
               if (transactions.isEmpty)
                 Card(
@@ -196,7 +239,8 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                   ),
                 )
               else
-                ...members.map((member) {
+                ...displayMembers.map((member) {
+                  final isMerged = mergedGroups.containsKey(member);
                   final balance = balances[member];
                   final net = balance?.netBalance ?? 0;
                   final paid = balance?.totalPaid ?? 0;
@@ -209,7 +253,10 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                       padding: const EdgeInsets.all(12),
                       child: Row(
                         children: [
-                          PersonAvatar(name: member, size: 40, fontSize: 16),
+                          PersonAvatar(
+                              name: member,
+                              size: 40,
+                              fontSize: isMerged ? 11 : 16),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -221,9 +268,21 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                                         .titleSmall
                                         ?.copyWith(fontWeight: FontWeight.bold)),
                                 Text(
-                                  'Paid: $cs${paid.toStringAsFixed(2)} | Owes: $cs${owed.toStringAsFixed(2)}',
+                                  'Paid: $cs${paid.toStringAsFixed(2)} | Share: $cs${owed.toStringAsFixed(2)}',
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
+                                if (isMerged)
+                                  Text(
+                                    'Combined: ${mergedGroups[member]!.join(' + ')}',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
+                                        ),
+                                  ),
                               ],
                             ),
                           ),
@@ -340,11 +399,19 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                                             try {
                                               final messenger =
                                                   ScaffoldMessenger.of(context);
+                                              final fromMember =
+                                                  mergedGroups[s.fromPerson]
+                                                          ?.first ??
+                                                      s.fromPerson;
+                                              final toMember =
+                                                  mergedGroups[s.toPerson]
+                                                          ?.first ??
+                                                      s.toPerson;
                                               final insertedId = await provider
                                                   .recordSettlement(
                                                 groupSplitId: groupSplit.id!,
-                                                fromPerson: s.fromPerson,
-                                                toPerson: s.toPerson,
+                                                fromPerson: fromMember,
+                                                toPerson: toMember,
                                                 amount: s.amount,
                                               );
                                               if (!mounted) return;
@@ -389,7 +456,9 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                                     ),
                                     onPressed: () => showPaymentSheet(
                                       context: context,
-                                      recipientName: s.toPerson,
+                                      recipientName:
+                                          mergedGroups[s.toPerson]?.first ??
+                                              s.toPerson,
                                       amount: s.amount,
                                       currencySymbol: cs,
                                       memo: groupSplit.name,
@@ -408,8 +477,7 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                     ),
                   ),
                 ),
-              ] else if (transactions.isNotEmpty &&
-                  balances.values.every((b) => b.netBalance.abs() <= 0.005)) ...[
+              ] else if (allSettled) ...[
                 const SizedBox(height: 16),
                 Card(
                   color: const Color(0xFF10B981).withValues(alpha: 0.12),
@@ -633,6 +701,102 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
         onPressed: () => _showAddOptions(context, groupSplit),
         icon: const Icon(Icons.add),
         label: const Text('Add Transaction'),
+      ),
+    );
+  }
+
+  void _showCouplesDialog(
+    BuildContext context,
+    int groupSplitId,
+    List<String> members,
+    Map<String, List<String>> currentMerges,
+  ) {
+    final settings = context.read<SettingsProvider>();
+    final localMerges = currentMerges.map((k, v) => MapEntry(k, List<String>.from(v)));
+    final selected = <String>{};
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Couples / Group Mode'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Select 2+ members to combine their balances:'),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: members.map((person) {
+                    final isInExistingMerge = localMerges.values
+                        .any((group) => group.contains(person));
+                    return FilterChip(
+                      label: Text(person),
+                      selected: selected.contains(person),
+                      onSelected: isInExistingMerge
+                          ? null
+                          : (val) {
+                              setDialogState(() {
+                                if (val) {
+                                  selected.add(person);
+                                } else {
+                                  selected.remove(person);
+                                }
+                              });
+                            },
+                    );
+                  }).toList(),
+                ),
+                if (localMerges.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  const Divider(),
+                  const SizedBox(height: 8),
+                  const Text('Current merges:'),
+                  const SizedBox(height: 8),
+                  ...localMerges.entries.map((entry) => Row(
+                        children: [
+                          Expanded(
+                            child: Text('${entry.key}: ${entry.value.join(' + ')}'),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: () {
+                              setDialogState(() {
+                                localMerges.remove(entry.key);
+                              });
+                              settings.setGroupSplitMerges(
+                                groupSplitId,
+                                localMerges,
+                              );
+                            },
+                          ),
+                        ],
+                      )),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Close'),
+            ),
+            FilledButton(
+              onPressed: selected.length >= 2
+                  ? () {
+                      final groupName = selected.join(' & ');
+                      localMerges[groupName] = selected.toList();
+                      settings.setGroupSplitMerges(groupSplitId, localMerges);
+                      Navigator.pop(ctx);
+                    }
+                  : null,
+              child: const Text('Merge Selected'),
+            ),
+          ],
+        ),
       ),
     );
   }
