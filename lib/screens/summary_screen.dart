@@ -485,17 +485,18 @@ class _SummaryScreenState extends State<SummaryScreen> {
                 final entry = displayEntries[i];
                 final r = entry.value;
                 final isMerged = _mergedGroups.containsKey(entry.key);
+                final cardMembers = isMerged ? _mergedGroups[entry.key]! : [entry.key];
+                final isSettled = cardMembers.every(_settledKeys.contains);
                 final payer = receipt.payer;
-                final mergedIncludesPayer = isMerged &&
-                    payer != null &&
-                    _mergedGroups[entry.key]!.contains(payer);
-                final reimburseAmount = mergedIncludesPayer
-                    ? r.total - (splitResults[payer]?.total ?? 0.0)
-                    : r.total;
+                final reimburseAmount = cardMembers
+                    .where((m) => m != payer && !_settledKeys.contains(m))
+                    .fold<double>(
+                      0.0,
+                      (sum, m) => sum + (splitResults[m]?.total ?? 0.0),
+                    );
                 final canPayPayer = payer != null &&
                     payer != entry.key &&
                     reimburseAmount > 0.005;
-                final isSettled = _settledKeys.contains(entry.key);
                 final barColor = isSettled
                     ? const Color(0xFF10B981)
                     : ChartPalette.forIndex(i);
@@ -566,9 +567,9 @@ class _SummaryScreenState extends State<SummaryScreen> {
                                           onTap: () {
                                             setState(() {
                                               if (isSettled) {
-                                                _settledKeys.remove(entry.key);
+                                                _settledKeys.removeAll(cardMembers);
                                               } else {
-                                                _settledKeys.add(entry.key);
+                                                _settledKeys.addAll(cardMembers);
                                               }
                                             });
                                           },
