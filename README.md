@@ -31,13 +31,13 @@
       <a href="https://alphaatrion.github.io/ReceiptSplitter/?video=trailer">
         <img src="docs/promo/launch-trailer-thumb.jpg" alt="Watch Bill Split Launch Trailer (1080p)" width="540" />
       </a><br />
-      <sub><b>Launch Trailer (16:9 · 1080p · 21s)</b><br />On-device OCR, tap-to-assign, animated charts, group tabs &amp; Undo · <a href="https://alphaatrion.github.io/ReceiptSplitter/?video=trailer">Watch in Browser</a> · <a href="https://github.com/AlphaaTrion/ReceiptSplitter/raw/main/docs/promo/launch-trailer.mp4">Download MP4</a></sub>
+      <sub><b>Launch Trailer (16:9 · 1080p · 21s)</b><br />On-device OCR, animated charts, Couples Mode, one-tap payments &amp; Mark Settled · <a href="https://alphaatrion.github.io/ReceiptSplitter/?video=trailer">Watch in Browser</a> · <a href="https://github.com/AlphaaTrion/ReceiptSplitter/raw/main/docs/promo/launch-trailer.mp4">Download MP4</a></sub>
     </td>
     <td align="center" width="34%">
       <a href="https://alphaatrion.github.io/ReceiptSplitter/?video=reel">
         <img src="docs/promo/social-reel-thumb.jpg" alt="Watch Bill Split Vertical Social Reel (9:16)" width="172" />
       </a><br />
-      <sub><b>Social Reel (9:16 · 1080×1920 · 18s)</b><br />Group trips, dark mode &amp; 1-tap Undo · <a href="https://alphaatrion.github.io/ReceiptSplitter/?video=reel">Watch in Browser</a> · <a href="https://github.com/AlphaaTrion/ReceiptSplitter/raw/main/docs/promo/social-reel.mp4">Download MP4</a></sub>
+      <sub><b>Social Reel (9:16 · 1080×1920 · 18s)</b><br />Couples Mode, Venmo/Cash App/PayPal/Zelle &amp; Mark Settled · <a href="https://alphaatrion.github.io/ReceiptSplitter/?video=reel">Watch in Browser</a> · <a href="https://github.com/AlphaaTrion/ReceiptSplitter/raw/main/docs/promo/social-reel.mp4">Download MP4</a></sub>
     </td>
   </tr>
 </table>
@@ -99,11 +99,13 @@
 - **Proportional Tax & Tip:** Tax and tip (preset percentages, custom amount, or tip-on-total) are distributed proportionally to each person's subtotal.
 - **Couples Mode:** Combine paired totals into a single line item on the summary screen.
 
-### Group Splits & Running Tabs
-- **Multi-Expense Tabs:** Track trips, dinners, and household expenses across multiple transactions from saved receipts or manual entries.
-- **Automatic Settlement Plan:** Instantly see who owes whom and the minimum transfers required to settle up.
+### Group Splits, Payments & Settling Up
+- **Multi-Expense Tabs & Total Spend:** Track trips, dinners, and household expenses across multiple transactions from saved receipts or manual entries, with live **Total Spend** on every group card and detail header.
+- **Couples Mode (Receipts & Group Splits):** Merge 2+ members into a single combined balance, settlement plan, and export — persisted locally per group split.
+- **One-Tap Payment Links:** Launch **Venmo**, **Cash App**, **PayPal**, or your configured **Zelle Bank App** (Chase, Bank of America, Wells Fargo, Citi, Capital One, U.S. Bank, PNC, TD Bank, Truist, Navy Federal, Discover, Ally, or custom) directly from any settlement row with per-person handles stored locally.
+- **Mark Settled & Settled Badges:** Record settlements in one tap with 6-second **Undo**, `SETTLED` ledger badges (without inflating group spend), and green **Settled** indicators across Group Splits and Split History.
 - **Accidental-Delete Protection:** Swiping to delete a transaction or deleting an entire group split shows a 6-second **Undo** SnackBar that restores the split and all its shares.
-- **Share & Backup:** Export a formatted PDF summary or shareable backup file so friends can import the tab into their own device.
+- **Branded PDF, Chat & Backup Exports:** Share an emerald PDF summary (KPI strip, balance bars, settlement cards with payment handles, and expense ledger), a chat-ready text summary for WhatsApp/iMessage/SMS, or a `.billsplit` backup file.
 
 ### Interactive Charts & Polished Motion UI
 - **Custom Animated Charts:** Native Flutter `CustomPainter` visualizations including interactive tap-to-inspect **Ring Charts**, drag-to-scrub **Area Trend Charts**, **Glowing Progress Bars**, and zero-centered **Diverging Balance Charts**.
@@ -120,7 +122,7 @@
 Grab the latest pre-built Android APK from the [**GitHub Releases**](https://github.com/AlphaaTrion/ReceiptSplitter/releases/latest) page:
 
 1. Open the [latest release](https://github.com/AlphaaTrion/ReceiptSplitter/releases/latest) on your Android device.
-2. Download `BillSplit-v1.3.0.apk`.
+2. Download `BillSplit-v1.4.0.apk`.
 3. Tap the downloaded file to install (allow *Install from unknown sources* if prompted).
 
 ---
