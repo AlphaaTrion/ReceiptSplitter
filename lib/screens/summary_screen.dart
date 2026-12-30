@@ -25,14 +25,18 @@ class SummaryScreen extends StatefulWidget {
 
 class _SummaryScreenState extends State<SummaryScreen> {
   bool _saved = false;
+  int? _savedHistoryId;
   bool _profileSaved = false;
   bool _addedToGroupSplit = false;
   // Couples mode: maps a merged person to the list of people they include
   final Map<String, List<String>> _mergedGroups = {};
   final Set<String> _settledKeys = {};
 
-  void _saveToHistory() {
+  Future<void> _saveToHistory() async {
     final receipt = context.read<ReceiptProvider>();
+    final historyProvider = context.read<HistoryProvider>();
+    final settings = context.read<SettingsProvider>();
+    final messenger = ScaffoldMessenger.of(context);
     final splitResults = receipt.calculateSplit();
     final personTotals = <String, double>{};
     for (final entry in splitResults.entries) {
@@ -53,9 +57,16 @@ class _SummaryScreenState extends State<SummaryScreen> {
       itemsJson: ReceiptItem.encodeList(receipt.items),
     );
 
-    context.read<HistoryProvider>().addHistory(history);
-    setState(() => _saved = true);
-    ScaffoldMessenger.of(context).showSnackBar(
+    final id = await historyProvider.addHistory(history);
+    if (_settledKeys.isNotEmpty) {
+      await settings.setHistorySettledPeople(id, _settledKeys);
+    }
+    if (!mounted) return;
+    setState(() {
+      _saved = true;
+      _savedHistoryId = id;
+    });
+    messenger.showSnackBar(
       const SnackBar(content: Text('Split saved to history!')),
     );
   }
@@ -572,6 +583,14 @@ class _SummaryScreenState extends State<SummaryScreen> {
                                                 _settledKeys.addAll(cardMembers);
                                               }
                                             });
+                                            if (_savedHistoryId != null) {
+                                              context
+                                                  .read<SettingsProvider>()
+                                                  .setHistorySettledPeople(
+                                                    _savedHistoryId!,
+                                                    _settledKeys,
+                                                  );
+                                            }
                                           },
                                           child: Container(
                                             padding: const EdgeInsets.symmetric(

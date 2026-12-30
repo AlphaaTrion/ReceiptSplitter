@@ -178,6 +178,24 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setHistorySettledPeople(
+    int historyId,
+    Iterable<String> people,
+  ) async {
+    final normalized = people.map(_normalizeKey).toSet();
+    if (normalized.isEmpty) {
+      _settledHistoryEntries.remove(historyId);
+    } else {
+      _settledHistoryEntries[historyId] = normalized;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final encoded = jsonEncode(
+      _settledHistoryEntries.map((k, v) => MapEntry(k.toString(), v.toList())),
+    );
+    await prefs.setString('settled_history_entries', encoded);
+    notifyListeners();
+  }
+
   Future<void> completeOnboarding() async {
     _hasSeenOnboarding = true;
     final prefs = await SharedPreferences.getInstance();
