@@ -192,13 +192,18 @@ class GroupSplitShareService {
     required String profileName,
     required String currencySymbol,
     Map<String, PersonPaymentHandles> paymentHandles = const {},
+    Map<String, List<String>> mergedGroups = const {},
   }) async {
-    final balances = GroupSplitService.getBalances(transactions);
-    final settlements = GroupSplitService.getSettlementPlan(transactions);
+    final rawBalances = GroupSplitService.getBalances(transactions);
+    final balances = mergedGroups.isEmpty
+        ? rawBalances
+        : GroupSplitService.applyMerges(rawBalances, members, mergedGroups);
+    final displayMembers = mergedGroups.isEmpty ? members : balances.keys.toList();
+    final settlements = GroupSplitService.getSettlementPlanFromBalances(balances);
     final expenseTxns = transactions.where((t) => !t.isSettlement).toList();
     final totalSpend = expenseTxns.fold<double>(0, (sum, t) => sum + t.totalAmount);
     final avgPerPerson = members.isNotEmpty ? totalSpend / members.length : 0.0;
-    final maxAbsNet = members.fold<double>(
+    final maxAbsNet = displayMembers.fold<double>(
       0.0,
       (m, name) {
         final v = (balances[name]?.netBalance ?? 0.0).abs();
@@ -336,7 +341,7 @@ class GroupSplitShareService {
                   _tableCell('Net', bold: true, align: pw.TextAlign.right, color: _slateMuted, fontSize: 8.5),
                 ],
               ),
-              ...members.asMap().entries.map((entry) {
+              ...displayMembers.asMap().entries.map((entry) {
                 final idx = entry.key;
                 final member = entry.value;
                 final balance = balances[member];
@@ -577,6 +582,7 @@ class GroupSplitShareService {
     required String profileName,
     required String currencySymbol,
     Map<String, PersonPaymentHandles> paymentHandles = const {},
+    Map<String, List<String>> mergedGroups = const {},
   }) async {
     final bytes = await buildPdfBytes(
       groupSplit: groupSplit,
@@ -585,6 +591,7 @@ class GroupSplitShareService {
       profileName: profileName,
       currencySymbol: currencySymbol,
       paymentHandles: paymentHandles,
+      mergedGroups: mergedGroups,
     );
 
     final dir = await getTemporaryDirectory();
@@ -606,9 +613,14 @@ class GroupSplitShareService {
     required String profileName,
     required String currencySymbol,
     Map<String, PersonPaymentHandles> paymentHandles = const {},
+    Map<String, List<String>> mergedGroups = const {},
   }) {
-    final balances = GroupSplitService.getBalances(transactions);
-    final settlements = GroupSplitService.getSettlementPlan(transactions);
+    final rawBalances = GroupSplitService.getBalances(transactions);
+    final balances = mergedGroups.isEmpty
+        ? rawBalances
+        : GroupSplitService.applyMerges(rawBalances, members, mergedGroups);
+    final displayMembers = mergedGroups.isEmpty ? members : balances.keys.toList();
+    final settlements = GroupSplitService.getSettlementPlanFromBalances(balances);
     final expenseTxns = transactions.where((t) => !t.isSettlement).toList();
     final totalSpend = expenseTxns.fold<double>(0, (sum, t) => sum + t.totalAmount);
 
@@ -623,20 +635,24 @@ class GroupSplitShareService {
       for (var i = 0; i < settlements.length; i++) {
         final s = settlements[i];
         b.writeln('${i + 1}. ${s.fromPerson} pays ${s.toPerson} $currencySymbol${s.amount.toStringAsFixed(2)}');
-        final handles = paymentHandles[s.toPerson.trim().toLowerCase()];
+        final recipientKey = (mergedGroups[s.toPerson]?.first ?? s.toPerson)
+            .trim()
+            .toLowerCase();
+        final handles = paymentHandles[recipientKey];
         if (handles != null && !handles.isEmpty) {
           b.writeln('   ${handles.formattedSummary()}');
         }
       }
-    } else if (GroupSplitService.isAllSettled(transactions)) {
+    } else if (transactions.isNotEmpty &&
+        GroupSplitService.isAllSettledFromBalances(balances)) {
       b.writeln();
       b.writeln('Status: All settled!');
     }
 
-    if (members.isNotEmpty) {
+    if (displayMembers.isNotEmpty) {
       b.writeln();
       b.writeln('Balances:');
-      for (final member in members) {
+      for (final member in displayMembers) {
         final bal = balances[member];
         final net = bal?.netBalance ?? 0.0;
         final sign = net > 0.005 ? '+' : net < -0.005 ? '-' : '';
@@ -658,6 +674,7 @@ class GroupSplitShareService {
     required String profileName,
     required String currencySymbol,
     Map<String, PersonPaymentHandles> paymentHandles = const {},
+    Map<String, List<String>> mergedGroups = const {},
   }) async {
     final text = buildFormattedText(
       groupSplit: groupSplit,
@@ -666,6 +683,7 @@ class GroupSplitShareService {
       profileName: profileName,
       currencySymbol: currencySymbol,
       paymentHandles: paymentHandles,
+      mergedGroups: mergedGroups,
     );
     await Share.share(text, subject: '${groupSplit.name} - Group Split Summary');
   }

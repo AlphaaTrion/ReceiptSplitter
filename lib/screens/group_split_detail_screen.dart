@@ -98,7 +98,7 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.share),
-            onPressed: () => _showShareExportOptions(context, groupSplit, transactions, members, profile?.name ?? 'Unknown', cs),
+            onPressed: () => _showShareExportOptions(context, groupSplit, transactions, members, profile?.name ?? 'Unknown', cs, mergedGroups),
             tooltip: 'Share / Export',
           ),
           IconButton(
@@ -1082,6 +1082,7 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
     List<String> members,
     String profileName,
     String currencySymbol,
+    Map<String, List<String>> mergedGroups,
   ) {
     final paymentHandles = context.read<SettingsProvider>().allPaymentHandles;
     final cs = Theme.of(context).colorScheme;
@@ -1116,6 +1117,7 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                       profileName: profileName,
                       currencySymbol: currencySymbol,
                       paymentHandles: paymentHandles,
+                      mergedGroups: mergedGroups,
                     );
                   } catch (e) {
                     if (!context.mounted) return;
@@ -1174,6 +1176,7 @@ class _GroupSplitDetailScreenState extends State<GroupSplitDetailScreen> {
                       profileName: profileName,
                       currencySymbol: currencySymbol,
                       paymentHandles: paymentHandles,
+                      mergedGroups: mergedGroups,
                     );
                   } catch (e) {
                     if (!context.mounted) return;
