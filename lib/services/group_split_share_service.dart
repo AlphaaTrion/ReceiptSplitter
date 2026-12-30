@@ -388,8 +388,11 @@ class GroupSplitShareService {
             ...settlements.asMap().entries.map((entry) {
               final i = entry.key;
               final s = entry.value;
-              final recipientHandles =
-                  paymentHandles[s.toPerson.trim().toLowerCase()];
+              final recipientKey =
+                  (mergedGroups[s.toPerson]?.first ?? s.toPerson)
+                      .trim()
+                      .toLowerCase();
+              final recipientHandles = paymentHandles[recipientKey];
               final handleHint = recipientHandles != null && !recipientHandles.isEmpty
                   ? recipientHandles.formattedSummary().replaceAll('•', '|')
                   : null;
